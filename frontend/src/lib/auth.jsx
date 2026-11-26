@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { api, clearCache } from "./api";
-import { Spinner } from "@/components/ui/kit";
+import { BootScreen } from "@/components/Boot";
 
 const Ctx = createContext(null);
 
@@ -41,9 +41,7 @@ export const useAuth = () => useContext(Ctx);
 export const PORTAL_HOME = { client: "/client", consultant: "/consultant", vendor: "/vendor", subcontractor: "/subcontractor", partner: "/partner" };
 export const homeFor = (u) => (!u ? "/" : u.portal ? PORTAL_HOME[u.role] || "/client" : "/erp");
 
-function Wait() {
-  return <div className="flex min-h-[60vh] items-center justify-center"><Spinner label="Loading" /></div>;
-}
+const Wait = BootScreen;
 
 export function RequireStaff({ children }) {
   const { user } = useAuth();

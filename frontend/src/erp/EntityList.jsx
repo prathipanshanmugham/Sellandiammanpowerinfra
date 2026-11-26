@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Plus, Search, Download, ChevronUp, ChevronDown, X, Filter, Trash2, ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { api, errMsg, openFile, useMedia, COMPACT } from "@/lib/api";
@@ -12,8 +12,11 @@ import { useApi, useInvalidate, fieldOf, optionsFor, titleOf, can, statusField }
 import { FieldValue, RefPicker } from "./fields";
 import { EntityFormSheet } from "./EntityForm";
 import { PageHead, usePageTitle } from "./ui";
+import { usePageKeys, KeyHint, FINE } from "./keys";
+import { describe } from "./guide";
 
 const PAGE = 50;
+const ROW_ON = "bg-fg/[.06] shadow-[inset_3px_0_0_#FFC400] hover:bg-fg/[.06]";
 
 export default function EntityListPage() {
   const { key } = useParams();
@@ -41,7 +44,19 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
   const [del, setDel] = useState(false);
   const invalidate = useInvalidate();
   const mobile = useMedia(COMPACT);
+  const fine = useMedia(FINE);
   usePageTitle(title || e?.plural, !embedded);
+  // "Add …" from search or a dashboard button while this list is already open
+  const wantNew = !embedded && sp.get("new") === "1";
+  useEffect(() => { if (wantNew) setCreating(true); }, [wantNew]);
+  // keyboard: a highlighted row (J/K), Enter to open, X to tick, N for new, / to search, [ ] for pages
+  const [cur, setCur] = useState(-1);
+  useEffect(() => { setCur(-1); }, [data]);
+  useEffect(() => { if (cur >= 0) document.querySelector(`[data-row="${cur}"]`)?.scrollIntoView({ block: "nearest" }); }, [cur]);
+  const searchRef = useRef(null);
+  const keys = useRef({});
+  const call = (k) => (ev) => (keys.current[k] ? keys.current[k](ev) : false);
+  usePageKeys({ n: call("n"), "/": call("/"), j: call("j"), k: call("k"), Enter: call("Enter"), x: call("x"), "[": call("["), "]": call("]") }, !embedded);
 
   if (!meta) return <div className="p-6"><Skeleton className="h-64" /></div>;
   if (!e) return <Empty title="You don't have access to this list" text="Ask your administrator if you need it." className="py-24" />;
@@ -56,6 +71,19 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
   const activeFilters = filters.filter((f) => params[f.k]).length + (params.status ? 1 : 0);
   const states = e.status?.states || [];
   const prefill = embedded ? fixed : Object.fromEntries([...sp.entries()].filter(([k]) => e.fields.some((f) => f.k === k)));
+  const canNew = can(e, "w") && !e.readonly;
+  const rows = data?.items || [];
+  const focusFree = () => { const a = document.activeElement; return !a || a === document.body || !!a.closest?.("[data-rows]"); };
+  keys.current = {
+    n: canNew ? () => setCreating(true) : null,
+    "/": () => { searchRef.current?.focus(); searchRef.current?.select(); },
+    j: rows.length ? () => setCur((c) => Math.min(c + 1, rows.length - 1)) : null,
+    k: rows.length ? () => setCur((c) => Math.max(c - 1, 0)) : null,
+    Enter: () => (cur >= 0 && rows[cur] && focusFree() ? open(rows[cur]) : false),
+    x: can(e, "d") && !mobile ? () => { const d = rows[cur]; if (!d) return false; setSel((s) => (s.includes(d.id) ? s.filter((x) => x !== d.id) : [...s, d.id])); return true; } : null,
+    "[": page > 1 ? () => setParam("page", String(page - 1)) : null,
+    "]": page < pages ? () => setParam("page", String(page + 1)) : null,
+  };
   if (!can(e, "r")) {
     return (
       <div>
@@ -78,7 +106,7 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
   return (
     <div className={embedded ? "" : "pb-10"}>
       {!embedded && (
-        <PageHead icon={e.icon} title={title || e.plural} sub={e.help}
+        <PageHead icon={e.icon} title={title || e.plural} sub={describe({ key: entityKey }, meta)}
           actions={<>
             {can(e, "e") && (
               <Menu>
@@ -86,7 +114,7 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
                 <MenuContent><MenuItem onSelect={() => exportAs("xlsx")}>Excel (.xlsx)</MenuItem><MenuItem onSelect={() => exportAs("csv")}>CSV</MenuItem><MenuItem onSelect={() => exportAs("pdf")}>PDF</MenuItem></MenuContent>
               </Menu>
             )}
-            {can(e, "w") && !e.readonly && <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New {lower(e.label)}</Button>}
+            {canNew && <Button size="sm" onClick={() => setCreating(true)} title={fine ? `New ${lower(e.label)} (N)` : undefined}><Plus className="h-4 w-4" />New {lower(e.label)}<KeyHint k="N" tone="signal" className="ml-1" /></Button>}
           </>} />
       )}
       {states.length > 0 && (
@@ -101,10 +129,12 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
         <label className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <span className="sr-only">Search {e.plural}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={`Search ${lower(e.plural)}`} className="h-9 pl-9" />
+          <Input ref={searchRef} value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={`Search ${lower(e.plural)}`} className="h-9 pl-9 pr-8"
+            onKeyDown={(ev) => { if (ev.key === "Escape" && !embedded) { ev.preventDefault(); ev.currentTarget.blur(); } if (ev.key === "ArrowDown" && !embedded && rows.length) { ev.preventDefault(); ev.currentTarget.blur(); setCur(0); } }} />
+          {!embedded && !q && <KeyHint k="/" tone="outline" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />}
         </label>
         {filters.slice(0, mobile ? 0 : 4).map((f) => <FilterControl key={f.k} f={f} value={params[f.k]} onChange={(v) => setParam(f.k, v)} refs={data?.refs} />)}
-        {(mobile ? filters.length : filters.length > 4) && <MoreFilters filters={mobile ? filters : filters.slice(4)} params={params} setParam={setParam} refs={data?.refs} />}
+        {(mobile ? filters.length > 0 : filters.length > 4) && <MoreFilters filters={mobile ? filters : filters.slice(4)} params={params} setParam={setParam} refs={data?.refs} />}
         {activeFilters > 0 && <Button variant="ghost" size="sm" onClick={() => { if (embedded) local[1]({}); else setSp({}, { replace: true }); setQ(""); }}><X className="h-3.5 w-3.5" />Clear</Button>}
         {embedded && can(e, "w") && !e.readonly && <Button size="sm" variant="outline" className="ml-auto" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />Add</Button>}
         {!embedded && data && <span className="ml-auto text-sm text-muted tabular">{num(data.total)} {data.total === 1 ? lower(e.label) : lower(e.plural)}</span>}
@@ -121,10 +151,10 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
           text={activeFilters || params.q ? "Try fewer filters or a different search." : can(e, "w") ? `Add the first ${lower(e.label)}.` : undefined}
           action={!activeFilters && can(e, "w") && !e.readonly ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />New {lower(e.label)}</Button> : null} /></div>
       ) : mobile ? (
-        <ul className="grid overflow-hidden rounded-xl border border-edge bg-surface sm:grid-cols-2 [&>li]:border-b [&>li]:border-edge sm:[&>li:nth-child(odd)]:border-r [&>li:last-child]:border-b-0 sm:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0">
-          {data.items.map((d) => (
-            <li key={d.id}>
-              <button type="button" onClick={() => open(d)} className="block w-full px-4 py-3 text-left active:bg-canvas">
+        <ul data-rows="" className="grid overflow-hidden rounded-xl border border-edge bg-surface sm:grid-cols-2 [&>li]:border-b [&>li]:border-edge sm:[&>li:nth-child(odd)]:border-r [&>li:last-child]:border-b-0 sm:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0">
+          {data.items.map((d, n) => (
+            <li key={d.id} data-row={n}>
+              <button type="button" onClick={() => open(d)} className={cn("block w-full px-4 py-3 text-left active:bg-canvas", n === cur && ROW_ON)}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0"><span className="block truncate font-medium">{titleOf(e, d, data.refs)}</span>
                     {d.code && e.title !== "code" && <span className="block text-xs text-muted tabular">{d.code}</span>}</span>
@@ -154,9 +184,9 @@ export function EntityList({ entityKey, fixed = {}, embedded, title, onOpen }) {
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-edge">
-                {data.items.map((d) => (
-                  <tr key={d.id} onClick={() => open(d)} className="cursor-pointer hover:bg-canvas/70">
+              <tbody data-rows="" className="divide-y divide-edge">
+                {data.items.map((d, n) => (
+                  <tr key={d.id} data-row={n} onClick={() => open(d)} className={cn("cursor-pointer hover:bg-canvas/70", n === cur && ROW_ON)}>
                     {can(e, "d") && !embedded && <td className="px-3 py-2.5" onClick={(ev) => ev.stopPropagation()}><Checkbox checked={sel.includes(d.id)} onChange={(v) => setSel(v ? [...sel, d.id] : sel.filter((x) => x !== d.id))} /></td>}
                     {cols.map((c, i) => (
                       <td key={c.k} className={cn("max-w-[280px] px-3 py-2.5", ["money", "number", "percent"].includes(c.t) && "whitespace-nowrap text-right", i === 0 && "font-medium")}>

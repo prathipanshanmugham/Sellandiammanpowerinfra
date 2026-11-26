@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pencil, FileText, MoreHorizontal, Trash2, History, Clock, CheckCircle2, XCircle, ShieldAlert, ArrowLeft } from "lucide-react";
-import { api, errMsg, openFile } from "@/lib/api";
+import { Pencil, FileText, MoreHorizontal, Trash2, History, Clock, CheckCircle2, XCircle, ShieldAlert, ArrowLeft, Check, ChevronRight } from "lucide-react";
+import { api, errMsg, openFile, useMedia } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, lower } from "@/lib/utils";
 import { fmtDateTime, ago } from "@/lib/format";
@@ -13,6 +13,8 @@ import { EntityFormSheet } from "./EntityForm";
 import { EntityList } from "./EntityList";
 import { PageHead, usePageTitle } from "./ui";
 import { DETAIL_EXTRAS, DETAIL_TABS } from "./extras";
+import { usePageKeys, KeyHint, remember, FINE } from "./keys";
+import { FLOW } from "./guide";
 
 const WIDE = ["textarea", "markdown", "lines", "files", "json"];
 
@@ -33,6 +35,13 @@ export function EntityDetail({ entityKey, id }) {
   const invalidate = useInvalidate();
   const title = doc && e ? titleOf(e, doc, doc._refs) : "";
   usePageTitle(title || e?.label);
+  const fine = useMedia(FINE);
+  // for "Recently opened" in search
+  useEffect(() => { if (doc?.id && title && e) remember(user?.id, { to: `/erp/e/${entityKey}/${id}`, label: title, sub: e.label, icon: e.icon }); }, [doc?.id, title]); // eslint-disable-line react-hooks/exhaustive-deps
+  // keyboard: E to edit, [ and ] for the previous / next section
+  const keys = useRef({});
+  const call = (k) => (ev) => (keys.current[k] ? keys.current[k](ev) : false);
+  usePageKeys({ e: call("e"), "[": call("["), "]": call("]") });
   if (!meta || isLoading) return <div className="space-y-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-72" /></div>;
   if (!e) return <Empty title="You don't have access to this" className="py-24" />;
   if (error) return <div className="py-16"><Alert tone="red" title="Couldn't open this record">{errMsg(error)}</Alert><Button as={Link} to={`/erp/e/${entityKey}`} variant="outline" className="mt-4"><ArrowLeft className="h-4 w-4" />Back to {lower(e.plural)}</Button></div>;
@@ -57,12 +66,19 @@ export function EntityDetail({ entityKey, id }) {
 
   const tabs = [{ value: "details", label: "Details" }, ...extraTabs.map((t) => ({ value: t.key, label: t.label })),
     ...children.map((c) => ({ value: `c:${c.entity}`, label: c.label })), { value: "history", label: "History" }];
+  const canEdit = can(e, "w") && !locked && !e.readonly;
+  const at = tabs.findIndex((t) => t.value === tab);
+  keys.current = {
+    e: canEdit ? () => setEdit(true) : null,
+    "[": at > 0 ? () => setTab(tabs[at - 1].value) : null,
+    "]": at < tabs.length - 1 ? () => setTab(tabs[at + 1].value) : null,
+  };
   return (
     <div className="pb-12">
       <PageHead back={[`/erp/e/${entityKey}`, `← ${e.plural}`]} icon={e.icon} title={title}
         actions={<>
           {(doc._actions || []).map((a) => <Button key={a.key} size="sm" variant={a.key === "submit" || a.tone === "primary" ? "primary" : /cancel|reject|lost|void|suspend/i.test(a.key) ? "outline" : "dark"} onClick={() => onAction(a)}>{a.label}</Button>)}
-          {can(e, "w") && !locked && !e.readonly && <Button size="sm" variant="outline" onClick={() => setEdit(true)}><Pencil className="h-4 w-4" />Edit</Button>}
+          {canEdit && <Button size="sm" variant="outline" onClick={() => setEdit(true)} title={fine ? "Edit (E)" : undefined}><Pencil className="h-4 w-4" />Edit<KeyHint k="E" tone="outline" className="ml-1" /></Button>}
           <Button size="sm" variant="outline" onClick={() => openFile(`/e/${entityKey}/${id}/pdf`, { name: `${doc.code || entityKey}.pdf`, type: "application/pdf", kind: entityKey })}><FileText className="h-4 w-4" />PDF</Button>
           {can(e, "d") && (
             <Menu>
@@ -78,6 +94,7 @@ export function EntityDetail({ entityKey, id }) {
           {doc.updated_at && <span>Updated {ago(doc.updated_at)}</span>}
           {locked && <Badge tone="gray">Locked</Badge>}
         </div>
+        {sf && <Stages e={e} value={doc[sf]} />}
       </PageHead>
 
       {appr && appr.status === "pending" && (
@@ -102,6 +119,39 @@ export function EntityDetail({ entityKey, id }) {
       <ActionDialog a={act} e={e} doc={doc} onClose={() => setAct(null)} onRun={run} />
       <Confirm open={del} onOpenChange={setDel} title={`Delete this ${lower(e.label)}?`} text="It moves to the deleted list; the activity log keeps a record." tone="danger" confirmLabel="Delete" reason
         onConfirm={async (reason) => { try { await api.delete(`/e/${entityKey}/${id}`, { params: { reason } }); toast.success("Deleted"); invalidate(`/e/${entityKey}`); nav(`/erp/e/${entityKey}`); } catch (ex) { toast.error(errMsg(ex)); } }} />
+    </div>
+  );
+}
+
+// Where this record is in its workflow: done steps ticked, the current one dark, the rest to come.
+// A state off the main path (lost, on hold, rejected…) shows beside the trail. Phones get one line and a bar.
+export function Stages({ e, value }) {
+  const flow = FLOW[e.key];
+  const states = e.status?.states || [];
+  if (!flow || !value) return null;
+  const label = (v) => states.find((x) => x.value === v)?.label || v.replace(/_/g, " ");
+  const at = flow.indexOf(value);
+  const off = at < 0 ? states.find((x) => x.value === value) || { label: label(value), tone: "gray" } : null;
+  const next = at >= 0 && at < flow.length - 1 ? label(flow[at + 1]) : null;
+  return (
+    <div className="mt-3">
+      <ol aria-label="Stage" className="hidden flex-wrap items-center gap-x-0.5 gap-y-1.5 text-[13px] sm:flex">
+        {flow.map((v, i) => (
+          <li key={v} className="flex items-center gap-0.5" aria-current={i === at ? "step" : undefined}>
+            {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted/50" aria-hidden="true" />}
+            <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5", off ? "text-muted" : i < at ? "text-fg/75" : i === at ? "bg-ink font-medium text-white" : "text-muted")}>
+              {!off && i < at && <><Check className="h-3 w-3 text-good" aria-hidden="true" /><span className="sr-only">Done: </span></>}{label(v)}
+            </span>
+          </li>
+        ))}
+        {off && <li className="ml-2"><Badge tone={off.tone} dot>{off.label}</Badge></li>}
+      </ol>
+      {!off && (
+        <div className="sm:hidden">
+          <p className="text-[13px] text-muted">Stage {at + 1} of {flow.length}{next ? <>. Next: <span className="text-fg/85">{next}</span></> : ". Complete"}</p>
+          <div className="mt-1.5 h-1.5 w-full max-w-xs rounded-full bg-fg/[.07]"><div className="h-full rounded-full bg-signal" style={{ width: `${((at + 1) / flow.length) * 100}%` }} /></div>
+        </div>
+      )}
     </div>
   );
 }

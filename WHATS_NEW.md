@@ -1,3 +1,32 @@
+# Update, 26 Nov 2026: a clean loading screen, and a staff ERP that explains itself (with keyboard shortcuts)
+
+**Loading screen:**
+- While the app started, people saw a plain, unstyled page of text: the page text the server adds for Google and link previews. That text is now out of sight (search engines and screen readers still get it), and people see the SA logo with a thin moving bar instead.
+- The logo only appears if loading takes more than a moment, so fast loads show no flash. The app takes over from it without a jump, including while it checks the sign-in and loads the staff screens.
+- Staff who use dark mode get a dark loading screen, not a white flash.
+
+**Every ERP screen says what it's for:**
+- A plain-language line under every list's title, for all 94 lists (for example Material requests: "Requests for material from a site or store (indents), approved before buying").
+- On a computer, resting the mouse on a menu item shows the same line and its shortcut.
+- Search understands everyday words: "indent" finds Material requests, "salary" finds Payroll, "breakdown" or "complaint" finds Service requests, "quotation" finds Proposals, and so on.
+- **Stage trail on records:** 39 kinds of record (leads, proposals, projects, POs, RA bills, tickets, invoices, expenses, leave…) show their workflow across the top: done steps ticked, the current one highlighted, the rest to come. Side states (lost, on hold, rejected) show beside the trail. Phones show "Stage 3 of 8. Next: Survey done" with a bar.
+- **First-run tips** on the dashboard (three things to know), until each person closes them.
+- **Help** (the ? button in the header, or the account menu): "Getting around" tips and every keyboard shortcut.
+
+**Keyboard shortcuts (on a computer; nothing changes on phones):**
+- Anywhere: Ctrl K (⌘K on Mac) search or jump; / search this list; ? help; Esc close.
+- Go to: press G then a letter. D Dashboard, A Approvals, B Sales pipeline, L Leads, C Clients, Q Proposals, P Projects, I Invoices, O Purchase orders, V Vendors, W Stock on hand, S Service desk, F Finance, E Expenses, H Employees, T Tasks, R Reports, K Calculators, M My profile. Pressing G shows the list. Only the screens your role can open are offered.
+- Lists: N new record; J / K move down and up; Enter open; X tick; [ and ] previous and next page. From the search box, ↓ moves into the rows and Esc leaves it.
+- Records: E edit; [ and ] previous and next section (tab).
+- Forms: Ctrl S or Ctrl Enter saves (pressing it twice can't save twice); Esc closes.
+- Buttons show their key on computers ("New lead N", "Edit E"). Single-letter keys never fire while you type in a field or while a window or menu is open.
+- **Search (Ctrl K)** now also lists what you opened recently, and offers "Add new …" (type "new exp" for a new expense).
+
+**Fixes found along the way:**
+- ERP dark mode: links ("See all", "Open approvals") and dark buttons ("Close", the selected filter pill) were navy on a navy page and couldn't be seen. Links now show yellow and those buttons slate.
+- On phones, lists without filters showed a stray "0" next to the search box.
+- The search box in Ctrl K no longer shows a second focus ring.
+
 # Update, 7 Nov 2026: install as an app, and every screen fits phones and tablets
 
 **Install as an app (it couldn't be installed before):**

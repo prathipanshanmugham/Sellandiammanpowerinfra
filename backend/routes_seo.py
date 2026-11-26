@@ -183,7 +183,9 @@ async def seo_page(request: Request):
     html = re.sub(r'<meta name="description"[^>]*>', "", html)
     html = html.replace("</head>", "\n".join(h for h in head if h) + "\n</head>", 1)
     if body:
-        html = html.replace('<div id="root"></div>', f'<div id="root"><div id="ssr" style="max-width:860px;margin:40px auto;padding:0 16px;font-family:sans-serif">{body}</div></div>', 1)
+        # in the page for search engines, link previews and screen readers; out of sight for people, who see the
+        # loading screen until the app replaces both
+        html = html.replace('<div id="root">', f'<div id="root"><div id="ssr" class="ssr">{body}</div>', 1)
     return HTMLResponse(html, status_code=status, headers={"Cache-Control": "no-cache"})
 
 

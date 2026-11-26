@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useAppManifest } from "@/lib/pwa";
-import { Spinner } from "@/components/ui/kit";
+import { BootScreen } from "@/components/Boot";
 import { RequireStaff, RequirePortal } from "@/lib/auth";
 import PublicLayout from "@/components/public/Layout";
 import Home from "@/pages/public/Home";
@@ -47,9 +47,6 @@ const VendorHome = P("VendorHome");
 const SubcontractorHome = P("SubcontractorHome");
 const PartnerHome = P("PartnerHome");
 
-function Wait() {
-  return <div className="flex min-h-[50vh] items-center justify-center"><Spinner label="Loading" /></div>;
-}
 function Go({ to }) {
   const p = useParams();
   return <Navigate to={to.replace(/:(\w+)/g, (_, k) => p[k])} replace />;
@@ -58,7 +55,7 @@ function Go({ to }) {
 export default function App() {
   useAppManifest(useLocation().pathname);
   return (
-    <Suspense fallback={<Wait />}>
+    <Suspense fallback={<BootScreen />}>
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />

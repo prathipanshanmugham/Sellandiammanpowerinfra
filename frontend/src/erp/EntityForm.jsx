@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errMsg } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, lower } from "@/lib/utils";
@@ -7,6 +7,7 @@ import { computeRecord } from "@/lib/expr";
 import { Button, Field, Sheet, Alert } from "@/components/ui/kit";
 import { toast } from "sonner";
 import { groupFields, visibleField } from "./lib";
+import { KeyHint, MOD } from "./keys";
 import { FieldInput, LinesEditor, cleanForSave, useRefCache } from "./fields";
 
 const FULL = ["textarea", "markdown", "lines", "files", "refs", "multiselect", "json"];
@@ -39,9 +40,23 @@ export function EntityFormSheet({ open, onOpenChange, entityKey, record, initial
   const [doc, setDoc] = useState({});
   const [refs, addRef] = useRefCache(record?._refs);
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false); // one save at a time, even if the save key is pressed twice
   const [err, setErr] = useState("");
   useEffect(() => { if (open && e) { setDoc(record ? { ...record } : defaults(e, initial)); setErr(""); } }, [open, record?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const computed = useMemo(() => (e ? computeRecord(e, numberize(e, doc)) : doc), [e, doc]);
+  // Ctrl/⌘ S or Ctrl/⌘ Enter saves, from any field
+  useEffect(() => {
+    if (!open) return undefined;
+    const on = (ev) => {
+      if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || !(ev.key.toLowerCase() === "s" || ev.key === "Enter")) return;
+      const form = document.getElementById(`form-${entityKey}`);
+      if (!form) return;
+      ev.preventDefault();
+      form.requestSubmit();
+    };
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
+  }, [open, entityKey]);
   if (!e) return null;
   const sf = e.status?.field;
   const fields = e.fields.filter((f) => visibleField(f, computed) && !(f.k === sf && (e.actions || e.approval)) && !(record && f.ro && computed[f.k] == null));
@@ -51,17 +66,19 @@ export function EntityFormSheet({ open, onOpenChange, entityKey, record, initial
     ev.preventDefault();
     const missing = fields.filter((f) => f.req && !f.ro && !f.calc && (computed[f.k] === null || computed[f.k] === undefined || computed[f.k] === "" || (Array.isArray(computed[f.k]) && !computed[f.k].length)));
     if (missing.length) { setErr(`Fill in: ${missing.map((f) => f.l).join(", ")}`); return; }
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true); setErr("");
     try {
       const body = cleanForSave(e, numberize(e, doc));
       const r = record ? await api.patch(`/e/${entityKey}/${record.id}`, body) : await api.post(`/e/${entityKey}`, body);
       toast.success(record ? "Saved" : `${e.label} added${r.data.code ? `: ${r.data.code}` : ""}`);
       onSaved?.(r.data);
-    } catch (ex) { setErr(errMsg(ex)); } finally { setBusy(false); }
+    } catch (ex) { setErr(errMsg(ex)); } finally { saving.current = false; setBusy(false); }
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title || (record ? `Edit ${lower(e.label)}` : `New ${lower(e.label)}`)} description={record?.code}
-      footer={<><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" form={`form-${entityKey}`} loading={busy}>{record ? "Save changes" : `Add ${lower(e.label)}`}</Button></>}>
+      footer={<><span className="kbd-hint mr-auto items-center gap-1.5 text-xs text-muted"><KeyHint k={`${MOD} S`} tone="plain" />to save<KeyHint k="Esc" tone="plain" className="ml-2" />to close</span><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" form={`form-${entityKey}`} loading={busy}>{record ? "Save changes" : `Add ${lower(e.label)}`}</Button></>}>
       <form id={`form-${entityKey}`} onSubmit={save} className="space-y-6" noValidate>
         {groups.map((g) => (
           <fieldset key={g.group || "main"} className="space-y-3">

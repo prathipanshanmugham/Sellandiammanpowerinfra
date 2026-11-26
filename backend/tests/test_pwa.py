@@ -39,3 +39,19 @@ def test_app_shell_names_the_installable_app():
     assert "/portal.webmanifest?v=3" in portal and 'content="SPI Portal"' in portal
     assert routes_seo.app_shell(shell, "/tools/cable-size") == shell
     assert routes_seo.app_shell(shell, "/erpx") == shell  # only the /erp area itself
+
+
+def test_people_see_the_loading_screen_not_the_page_text(client, monkeypatch):
+    """The page text the server adds for search engines stays in the HTML but out of sight; people see the loading
+    screen (logo and a moving bar) until the app replaces both."""
+    import routes_seo
+    monkeypatch.setattr(routes_seo, "SHELL", PUBLIC.parent / "index.html")
+    r = client.get("/seo/page", headers={"x-original-uri": "/tools"})
+    assert r.status_code == 200
+    html = r.text
+    assert '<div id="root"><div id="ssr" class="ssr"><h1>Electrical calculators' in html
+    assert '<div class="boot" aria-hidden="true"><svg' in html  # the loading screen follows, inside the same root
+    assert ".ssr{position:absolute!important" in html and "clip-path:inset(50%)" in html
+    assert "max-width:860px" not in html  # the old visible, unstyled text block is gone
+    erp = client.get("/seo/page", headers={"x-original-uri": "/erp/e/leads"}).text
+    assert 'id="ssr"' not in erp and '<div class="boot"' in erp

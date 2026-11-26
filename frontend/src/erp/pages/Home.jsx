@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icons";
 import { toast } from "sonner";
 import { useApi, useInvalidate, stateOf } from "../lib";
 import { PageHead, Kpi, Panel, usePageTitle } from "../ui";
+import { Welcome } from "../keys";
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const QUICK = [["leads", "Lead", "crm"], ["activities", "Call or visit", "crm"], ["dprs", "Daily report", "site"], ["purchase_requests", "Material request", "procurement"], ["tickets", "Service request", "service"], ["expenses", "Expense", "finance"]];
@@ -27,6 +28,7 @@ export function Dashboard() {
         className="mb-0" actions={quick.length > 0 && <div className="hidden flex-wrap gap-2 sm:flex">{quickButtons}</div>} />
       {/* phones: the quick-add buttons as an even two-column grid under the greeting */}
       {quick.length > 0 && <div className="grid grid-cols-2 gap-2 sm:hidden">{quickButtons}</div>}
+      <Welcome uid={user?.id} />
       {isLoading ? <Skeleton className="h-28" /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {data.kpis.map((k) => <Kpi key={k.key} label={k.label} value={k.value} fmt={k.fmt} link={k.link} change={k.change_pct} good={k.good} />)}

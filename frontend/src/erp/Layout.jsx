@@ -3,8 +3,8 @@ import { useInstallFlow } from "@/components/InstallApp";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import * as RDialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
-import { Menu as MenuIcon, X, Search, Bell, ChevronDown, LogOut, User, ExternalLink, Building2, CheckCheck, Moon, Sun, Download } from "lucide-react";
-import { api, branchApi, useBranchPick, useDebounced, store, IS_DEMO } from "@/lib/api";
+import { Menu as MenuIcon, X, Search, Bell, ChevronDown, LogOut, User, ExternalLink, Building2, CheckCheck, Moon, Sun, Download, CircleHelp, Plus, History, Keyboard } from "lucide-react";
+import { api, branchApi, useBranchPick, useDebounced, useMedia, store, IS_DEMO } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, lower } from "@/lib/utils";
 import { ago, initials } from "@/lib/format";
@@ -13,6 +13,8 @@ import { Icon } from "@/components/ui/icons";
 import { Kbd, Skeleton, Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuLabel, Popover, PopoverTrigger, PopoverContent, Badge, Button } from "@/components/ui/kit";
 import { useApi, useInvalidate } from "./lib";
 import { buildNav, specialFor } from "./nav";
+import { describe, keywords, goKeyFor, GO } from "./guide";
+import { useErpKeys, GoHint, HelpDialog, KeyHint, remember, recent, MOD, FINE } from "./keys";
 import { Empty } from "@/components/ui/kit";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -28,6 +30,7 @@ function useTheme() {
 
 function Sidebar({ sections, onNavigate, counts }) {
   const loc = useLocation();
+  const { meta } = useAuth();
   const [closed, setClosed] = useState(() => store.get("spi_nav_closed", {}));
   const toggle = (n) => { const c = { ...closed, [n]: !closed[n] }; setClosed(c); store.set("spi_nav_closed", c); };
   return (
@@ -44,7 +47,7 @@ function Sidebar({ sections, onNavigate, counts }) {
               <ul className="mt-0.5 space-y-px">
                 {s.items.map((i) => (
                   <li key={i.to}>
-                    <NavLink to={i.to} end={i.end} onClick={onNavigate}
+                    <NavLink to={i.to} end={i.end} onClick={onNavigate} title={[describe(i, meta), goKeyFor(i.to) && `Shortcut: G then ${goKeyFor(i.to).toUpperCase()}`].filter(Boolean).join("\n") || undefined}
                       className={({ isActive }) => cn("flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[14.5px] text-white/85 hover:bg-white/[.06] hover:text-white", (isActive || (!i.end && loc.pathname.startsWith(`${i.to}/`))) && "bg-white/[.09] font-medium text-white")}>
                       <Icon name={i.icon} className="h-4 w-4 shrink-0 text-white/65" />
                       <span className="truncate">{i.label}</span>
@@ -122,46 +125,91 @@ function Notifications() {
   );
 }
 
-function Palette({ open, setOpen, sections }) {
+// Things people add most, offered first when the search box is empty
+const QUICK_NEW = ["leads", "activities", "dprs", "purchase_requests", "tickets", "expenses", "tasks"];
+const HELP_ITEM = { to: "#help", label: "Help & keyboard shortcuts", Ic: CircleHelp, section: "Help", kw: "help shortcuts keyboard keys how guide", desc: "" };
+const ME_ITEM = { to: "/erp/me", label: "My profile & attendance", Ic: User, section: "You" };
+const GROUP = "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted";
+const ITEM = "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[selected=true]:bg-fg/5";
+
+function Palette({ open, setOpen, sections, onHelp }) {
   const nav = useNavigate();
+  const { meta, user } = useAuth();
+  const fine = useMedia(FINE);
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 220);
-  const { data: hits } = useApi(dq.length >= 2 ? "/search" : null, { q: dq });
+  const { data: hits } = useApi(dq.trim().length >= 2 ? "/search" : null, { q: dq.trim() });
   useEffect(() => { if (!open) setQ(""); }, [open]);
-  const items = sections.flatMap((s) => s.items.map((i) => ({ ...i, section: s.name })));
-  const ql = q.toLowerCase();
-  const pages = (ql ? items.filter((i) => lower(i.label).includes(ql) || i.section.toLowerCase().includes(ql)) : items.slice(0, 8)).slice(0, 10);
-  const go = (to) => { setOpen(false); nav(to); };
+  const items = useMemo(() => [...sections.flatMap((s) => s.items.map((i) => ({ ...i, section: s.name }))), ME_ITEM, HELP_ITEM]
+    .map((i) => ({ ...i, desc: i.desc ?? describe(i, meta), kw: i.kw ?? keywords(i) })), [sections, meta]);
+  const creatable = useMemo(() => Object.entries(meta?.entities || {})
+    .filter(([, e]) => (e.perm || "").includes("w") && !e.readonly && e.key !== "approvals")
+    .map(([k, e]) => ({ key: k, label: `New ${lower(e.label)}`, plural: e.plural, icon: e.icon, kw: keywords({ key: k }) })), [meta]);
+  const ql = q.trim().toLowerCase();
+  const asNew = /^(new|add|create|\+)\b\s*/.test(ql);
+  const words = ql.replace(/^(new|add|create|\+)\b\s*/, "").split(/\s+/).filter(Boolean);
+  const score = (label, other) => {
+    const l = label.toLowerCase();
+    if (!words.length) return 1;
+    if (!words.every((w) => l.includes(w) || other.includes(w))) return 0;
+    return (l.startsWith(words[0]) ? 4 : 0) + words.filter((w) => l.includes(w)).length * 2 + 1;
+  };
+  const pages = ql && !asNew ? items.map((i) => [i, score(lower(i.label), `${i.section} ${i.kw} ${i.desc}`.toLowerCase())]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([i]) => i) : [];
+  const news = ql
+    ? creatable.map((c) => [c, score(c.label.replace(/^New /, ""), `${c.plural} ${c.kw}`.toLowerCase())]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, asNew ? 8 : 3).map(([c]) => c)
+    : QUICK_NEW.map((k) => creatable.find((c) => c.key === k)).filter(Boolean).slice(0, 4);
+  const recents = ql ? [] : recent(user?.id).slice(0, 6);
+  const go = (to) => { setOpen(false); if (to === "#help") onHelp(); else nav(to); };
+  const goItem = (i) => (
+    <Command.Item key={i.to} value={`page:${i.to}`} onSelect={() => go(i.to)} className={ITEM}>
+      {i.Ic ? <i.Ic className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" /> : <Icon name={i.icon} className="h-4 w-4 shrink-0 text-muted" />}
+      <span className="min-w-0"><span className="block truncate">{i.label}</span>{ql && i.desc && <span className="block truncate text-xs text-muted">{i.desc}</span>}</span>
+      <span className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted">{goKeyFor(i.to) && <KeyHint k={`G ${goKeyFor(i.to).toUpperCase()}`} />}<span className="hidden sm:inline">{i.section}</span></span>
+    </Command.Item>
+  );
+  const newGroup = news.length > 0 && (
+    <Command.Group heading="Add new" className={cn("mt-1", GROUP)}>
+      {news.map((c) => (
+        <Command.Item key={c.key} value={`new:${c.key}`} onSelect={() => go(`/erp/e/${c.key}?new=1`)} className={ITEM}>
+          <Plus className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span className="truncate">{c.label}</span><span className="ml-auto hidden shrink-0 text-xs text-muted sm:inline">{c.plural}</span>
+        </Command.Item>
+      ))}
+    </Command.Group>
+  );
   return (
     <RDialog.Root open={open} onOpenChange={setOpen}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-ink/50" />
-        <RDialog.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-surface shadow-pop" aria-describedby={undefined}>
+        <RDialog.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-surface shadow-pop sm:top-[12vh]" aria-describedby={undefined}>
           <RDialog.Title className="sr-only">Search</RDialog.Title>
           <Command shouldFilter={false} loop>
             <div className="flex items-center gap-2 border-b border-edge px-4"><Search className="h-4 w-4 text-muted" />
-              <Command.Input value={q} onValueChange={setQ} placeholder="Search leads, projects, invoices, items… or jump to a screen" className="h-12 flex-1 bg-transparent text-[16px] outline-none" autoFocus /><Kbd>Esc</Kbd></div>
+              <Command.Input value={q} onValueChange={setQ} placeholder="Search records, screens, or type “new”…" className="h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none focus-visible:shadow-none focus-visible:outline-none" autoFocus /><span className="kbd-hint"><Kbd>Esc</Kbd></span></div>
             <Command.List className="max-h-[60vh] overflow-y-auto p-2">
-              <Command.Empty className="px-3 py-6 text-center text-sm text-muted">{q.length < 2 ? "Type to search" : "Nothing found"}</Command.Empty>
-              {pages.length > 0 && (
-                <Command.Group heading="Go to" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted">
-                  {pages.map((i) => (
-                    <Command.Item key={i.to} value={`page:${i.to}`} onSelect={() => go(i.to)} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[selected=true]:bg-fg/5">
-                      <Icon name={i.icon} className="h-4 w-4 text-muted" />{i.label}<span className="ml-auto text-xs text-muted">{i.section}</span>
+              <Command.Empty className="px-3 py-6 text-center text-sm text-muted">{ql.length < 2 ? "Type a name, number or what you want to do" : "Nothing found. Try another word, such as “indent”, “salary” or “breakdown”."}</Command.Empty>
+              {recents.length > 0 && (
+                <Command.Group heading="Recently opened" className={GROUP}>
+                  {recents.map((r) => (
+                    <Command.Item key={r.to} value={`recent:${r.to}`} onSelect={() => go(r.to)} className={ITEM}>
+                      {r.icon ? <Icon name={r.icon} className="h-4 w-4 shrink-0 text-muted" /> : <History className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />}<span className="truncate">{r.label}</span><span className="ml-auto hidden shrink-0 text-xs text-muted sm:inline">{r.sub}</span>
                     </Command.Item>
                   ))}
                 </Command.Group>
               )}
+              {asNew && newGroup}
+              {pages.length > 0 && <Command.Group heading="Screens" className={cn("mt-1", GROUP)}>{pages.map(goItem)}</Command.Group>}
               {hits?.length > 0 && (
-                <Command.Group heading="Records" className="mt-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted">
+                <Command.Group heading="Records" className={cn("mt-1", GROUP)}>
                   {hits.map((h) => (
-                    <Command.Item key={`${h.entity}:${h.id}`} value={`rec:${h.entity}:${h.id}`} onSelect={() => go(`/erp/e/${h.entity}/${h.id}`)} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[selected=true]:bg-fg/5">
-                      <Icon name={h.icon} className="h-4 w-4 text-muted" /><span className="truncate">{h.title}</span>{h.code && h.code !== h.title && <span className="shrink-0 text-xs text-muted tabular">{h.code}</span>}<span className="ml-auto shrink-0 text-xs text-muted">{h.entity_label}</span>
+                    <Command.Item key={`${h.entity}:${h.id}`} value={`rec:${h.entity}:${h.id}`} onSelect={() => go(`/erp/e/${h.entity}/${h.id}`)} className={ITEM}>
+                      <Icon name={h.icon} className="h-4 w-4 shrink-0 text-muted" /><span className="truncate">{h.title}</span>{h.code && h.code !== h.title && <span className="shrink-0 text-xs text-muted tabular">{h.code}</span>}<span className="ml-auto shrink-0 text-xs text-muted">{h.entity_label}</span>
                     </Command.Item>
                   ))}
                 </Command.Group>
               )}
+              {!asNew && newGroup}
             </Command.List>
+            {fine && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-edge px-4 py-2 text-xs text-muted"><span><Kbd>↑</Kbd> <Kbd>↓</Kbd> move</span><span><Kbd>Enter</Kbd> open</span><button type="button" onClick={() => go("#help")} className="ml-auto inline-flex items-center gap-1 hover:text-fg"><Keyboard className="h-3.5 w-3.5" aria-hidden="true" />All shortcuts <Kbd>{MOD} /</Kbd></button></div>}
           </Command>
         </RDialog.Content>
       </RDialog.Portal>
@@ -175,17 +223,28 @@ export default function ErpLayout() {
   const loc = useLocation();
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
   const [theme, setTheme] = useTheme();
   const sections = useMemo(() => buildNav(meta, user), [meta, user]);
+  const goTargets = useMemo(() => { const open = new Set(sections.flatMap((x) => x.items.map((i) => i.to))); return GO.filter((g) => g[1] === "/erp/me" || open.has(g[1])); }, [sections]);
+  const openHelp = () => { setPalette(false); setHelp(true); };
+  const goHint = useErpKeys({ goTargets, openPalette: () => setPalette((x) => !x), openHelp });
   const sp = specialFor(loc.pathname);
   const blocked = !!(sp?.need && !(user?.permissions?.[sp.need[0]] || "").includes(sp.need[1]));
   const { data: inbox } = useApi(user ? "/approvals/inbox" : null, null, { refetchInterval: 120e3 });
   useEffect(() => { setDrawer(false); }, [loc.pathname]);
   useEffect(() => {
-    const on = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((x) => !x); } };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
-  }, []);
+    const h = () => openHelp();
+    const sr = () => setPalette(true);
+    window.addEventListener("spi:help", h);
+    window.addEventListener("spi:search", sr);
+    return () => { window.removeEventListener("spi:help", h); window.removeEventListener("spi:search", sr); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // remember screens for "Recently opened" in search (records remember themselves once loaded)
+  useEffect(() => {
+    const hit = sections.flatMap((x) => x.items.map((i) => ({ ...i, section: x.name }))).find((i) => i.to === loc.pathname);
+    if (hit) remember(user?.id, { to: hit.to, label: hit.label, sub: hit.section, icon: hit.icon });
+  }, [loc.pathname, sections, user?.id]);
   const install = useInstallFlow(loc.pathname);
   const [hideTip, setHideTip] = useState(() => { try { return localStorage.getItem("spi_install_tip") === "1"; } catch { return false; } });
   const dismissTip = () => { setHideTip(true); try { localStorage.setItem("spi_install_tip", "1"); } catch { /* private mode */ } };
@@ -214,10 +273,11 @@ export default function ErpLayout() {
         <header className={cn("sticky z-20 flex h-14 items-center gap-2 border-b border-edge bg-surface/95 px-3 backdrop-blur sm:px-5", DemoBar ? "top-10" : "top-0")}>
           <button type="button" className="rounded-md p-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
           <button type="button" onClick={() => setPalette(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-edge bg-canvas px-3 text-left text-sm text-muted hover:border-fg/25 sm:max-w-md">
-            <Search className="h-4 w-4 shrink-0" /><span className="truncate">Search or jump to…</span><span className="ml-auto hidden sm:block"><Kbd>Ctrl K</Kbd></span>
+            <Search className="h-4 w-4 shrink-0" /><span className="truncate">Search or jump to…</span><KeyHint k={`${MOD} K`} className="ml-auto" />
           </button>
           <div className="ml-auto flex items-center gap-1.5">
             <BranchPicker />
+            <button type="button" onClick={openHelp} className="flex h-9 w-9 items-center justify-center rounded-md text-fg/80 hover:bg-fg/5 hover:text-fg" aria-label="Help and keyboard shortcuts" title="Help & keyboard shortcuts (?)"><CircleHelp className="h-[18px] w-[18px]" /></button>
             <Notifications />
             <Menu>
               <MenuTrigger asChild>
@@ -228,6 +288,7 @@ export default function ErpLayout() {
               </MenuTrigger>
               <MenuContent>
                 <MenuItem onSelect={() => nav("/erp/me")}><User className="h-4 w-4" />My profile, attendance & security</MenuItem>
+                <MenuItem onSelect={openHelp}><CircleHelp className="h-4 w-4" />Help & keyboard shortcuts</MenuItem>
                 {install.show && <MenuItem onSelect={install.start}><Download className="h-4 w-4" />Install the app</MenuItem>}
                 <MenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{theme === "dark" ? "Light mode" : "Dark mode"}</MenuItem>
                 <MenuSeparator />
@@ -248,7 +309,9 @@ export default function ErpLayout() {
           {meta ? <ErrorBoundary resetKey={loc.pathname}>{blocked ? <Empty title="This screen isn't part of your role" text="Ask your administrator if you need it." className="py-24" /> : <Outlet />}</ErrorBoundary> : <div className="space-y-4"><Skeleton className="h-10 w-1/3" /><Skeleton className="h-64" /></div>}
         </main>
       </div>
-      <Palette open={palette} setOpen={setPalette} sections={sections} />
+      <Palette open={palette} setOpen={setPalette} sections={sections} onHelp={openHelp} />
+      <HelpDialog open={help} onOpenChange={setHelp} goTargets={goTargets} />
+      <GoHint show={goHint} targets={goTargets} />
       {install.dialog}
     </div>
   );
