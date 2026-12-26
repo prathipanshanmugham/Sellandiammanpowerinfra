@@ -87,7 +87,7 @@ def test_review_fixes_26_dec_2026():
     s = E.run("solar-rooftop", {})
     gen = 91 * 4.3 * 365
     assert val(s, "Yearly saving") == pytest.approx(gen * (0.85 * 8.25 + 0.15 * 3.1 - 0.8), abs=1)
-    # a home on net metering pays 20% of ₹1.59, and gross metering has no network charge
+    # a home on net metering pays 20% of ₹1.60, and gross metering has no network charge
     assert val(E.run("solar-rooftop", {"metering": "net"}), "Yearly saving") == pytest.approx(gen * (8.25 - 0.32), abs=1)
     assert val(E.run("solar-rooftop", {"metering": "gross"}), "Yearly saving") == pytest.approx(gen * 3.1, abs=1)
     # VFD on a pump where 60% of the head is height: 37 × 0.7 × (0.6 + 0.4 × 0.49) ÷ 0.97 ÷ 0.92 = 23.10 kW, a fan 14.22 kW

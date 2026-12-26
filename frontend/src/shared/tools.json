@@ -363,7 +363,7 @@
      "def": 30,
      "min": 0,
      "max": 100,
-     "help": "Share of units used 6–10 am and 6–10 pm (+25%). On LT without a ToD meter, TNPDCL may bill 20%."
+     "help": "Share of units used 6–10 am and 6–10 pm: +25%, or +15% for industries on LT IIIB."
     },
     {
      "k": "night_share",
@@ -376,7 +376,7 @@
     },
     {
      "k": "tod_meter",
-     "l": "ToD meter fitted",
+     "l": "Smart (ToD) meter fitted",
      "t": "bool",
      "def": true,
      "show_in": {
@@ -385,7 +385,7 @@
        "LT_V"
       ]
      },
-     "help": "Without one, TNPDCL may bill the 25% peak charge on 20% of units (T.O. 6/2025 cl. 3.2.1(d))."
+     "help": "LT IIIB: no peak charge until TNPDCL fits a smart meter. LT V: without a ToD meter, 25% on 20% of units (T.O. 6/2025 cl. 3.2.1(d))."
     },
     {
      "k": "pf",
@@ -865,7 +865,7 @@
    "icon": "sun",
    "title": "Solar rooftop sizing & savings",
    "summary": "System size from your consumption and roof, yearly generation, savings and payback.",
-   "basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+   "basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
    "inputs": [
     {
      "k": "monthly_units",
@@ -972,7 +972,7 @@
        "net"
       ]
      },
-     "help": "Industries on LT IIIB ₹0.80, other LT ₹1.59, HT ₹1.04. Homes ₹0.32 up to 10 kW, ₹1.19 above.",
+     "help": "Industries on LT IIIB ₹0.80, other LT ₹1.60, HT ₹1.04. Homes ₹0.32 up to 10 kW, ₹1.20 above.",
      "def_by": {
       "metering": {
        "feed_in": 0.8,
