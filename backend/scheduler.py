@@ -25,9 +25,9 @@ async def ran_today(job, hour=None):
     key = f"{job}:{t.date().isoformat()}"
     if hour is not None and t.hour < hour:
         return True
-    if await db.jobs.find_one({"_id": key}):
+    if await db.run_marks.find_one({"_id": key}):
         return True
-    await db.jobs.insert_one({"_id": key, "at": now_iso()})
+    await db.run_marks.insert_one({"_id": key, "at": now_iso()})
     return False
 
 

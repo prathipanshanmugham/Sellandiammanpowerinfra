@@ -1,79 +1,68 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { MapPin, LogIn, LogOut, ShieldCheck, KeyRound, Monitor, CalendarPlus, FileText, Lock, Unlock, Copy, Eye, ExternalLink, Plus, Search, Timer } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ShieldCheck, KeyRound, Monitor, CalendarPlus, FileText, Lock, Unlock, Copy, Eye, ExternalLink, Plus, Search, Timer } from "lucide-react";
 import { api, errMsg, openFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { fmtDate, fmtDateTime, ago, inr, todayIST, num } from "@/lib/format";
-import { Button, Badge, Skeleton, Input, Textarea, Select, Field, Switch, Alert, Dialog, Empty } from "@/components/ui/kit";
+import { fmtDate, ago, inr, todayIST, num } from "@/lib/format";
+import { Button, Badge, Skeleton, Input, Textarea, Select, Field, Switch, Alert, Dialog, Empty, Tabs, TabPanel } from "@/components/ui/kit";
 import { toast } from "sonner";
-import { useApi } from "../lib";
+import { useApi, monthName } from "../lib";
 import { PageHead, Panel, Table, usePageTitle } from "../ui";
+import { CheckIn } from "./Home";
 
-function gps() {
-  return new Promise((ok, no) => {
-    if (!navigator.geolocation) { no(new Error("Location isn't available on this device")); return; }
-    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) }), (e) => no(new Error(e.message || "Allow location access to check in")), { enableHighAccuracy: true, timeout: 15000 });
-  });
-}
+const LEAVE = [["casual", "Casual"], ["sick", "Sick"], ["earned", "Earned"], ["comp_off", "Comp-off"], ["unpaid", "Unpaid"]];
+const leaveName = (k) => LEAVE.find(([a]) => a === k)?.[1] || k;
+const FLAG = { late: "Late", outside: "Away from the site", no_checkout: "Didn't check out" };
 
 export default function Me() {
-  const { user, refresh } = useAuth();
-  const [sp] = useSearchParams();
+  const { user } = useAuth();
+  const [sp, setSp] = useSearchParams();
   const { data, isLoading, refetch } = useApi("/hr/me");
-  const [busy, setBusy] = useState("");
   const [leave, setLeave] = useState(false);
-  usePageTitle("My profile");
-  async function punch(kind) {
-    setBusy(kind);
-    try { const g = await gps(); await api.post(`/hr/check-${kind}`, { gps: g }); toast.success(kind === "in" ? "Checked in" : "Checked out"); refetch(); } catch (ex) { toast.error(ex.response ? errMsg(ex) : ex.message); } finally { setBusy(""); }
-  }
+  usePageTitle("My profile & attendance");
+  const mfa = sp.get("setup") === "mfa";
+  const tab = sp.get("tab") || (mfa ? "security" : data && !data.employee ? "security" : "days");
+  const setTab = (t) => setSp({ tab: t }, { replace: true });
   const today = data?.today;
+  const time = (x) => x?.slice(11, 16) || "—";
+  const staff = !!data?.employee;
   return (
-    <div className="space-y-5 pb-10">
-      <PageHead title={user.name} sub={`${user.role_label}, ${user.email}`} />
-      {sp.get("setup") === "mfa" && <Alert tone="amber" icon={ShieldCheck} title="Set up 2-step sign-in to continue">Your role needs it. Use any authenticator app (Google Authenticator, Microsoft Authenticator, Authy).</Alert>}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Today" className="lg:col-span-1">
-          {isLoading ? <Skeleton className="h-24" /> : !data?.employee ? <p className="text-sm text-muted">No employee record is linked to your login. HR can link one.</p> : (
-            <div className="space-y-3">
-              <p className="text-sm text-muted">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}</p>
-              {today ? (
-                <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <div><dt className="text-xs text-muted">In</dt><dd className="font-semibold tabular">{today.check_in?.slice(11, 16)}</dd></div>
-                  <div><dt className="text-xs text-muted">Out</dt><dd className="font-semibold tabular">{today.check_out?.slice(11, 16) || "—"}</dd></div>
-                  {today.distance_m != null && <div className="col-span-2 text-xs text-muted"><MapPin className="mr-1 inline h-3.5 w-3.5" />{num(today.distance_m, 0)} m from the site{today.flag ? <Badge tone="amber" className="ml-2">{today.flag.replace(/_/g, " ")}</Badge> : null}</div>}
-                </dl>
-              ) : <p className="text-sm">You haven't checked in yet.</p>}
-              <div className="flex gap-2">
-                {!today && <Button loading={busy === "in"} onClick={() => punch("in")}><LogIn className="h-4 w-4" />Check in</Button>}
-                {today && !today.check_out && <Button variant="dark" loading={busy === "out"} onClick={() => punch("out")}><LogOut className="h-4 w-4" />Check out</Button>}
-                <Button variant="outline" onClick={() => setLeave(true)}><CalendarPlus className="h-4 w-4" />Apply for leave</Button>
-              </div>
-              <p className="text-xs text-muted">Check-in records your location once, to confirm you're at the site or office.</p>
-            </div>
+    <div className="space-y-5 pb-6">
+      <PageHead className="mb-0" title={user.name} sub={`${user.role_label}, ${user.email}`} actions={staff && <Button variant="outline" size="lg" className="min-h-11 px-5 text-[15px]" data-tour="ask-leave" onClick={() => setLeave(true)}><CalendarPlus className="h-4 w-4" />Ask for leave</Button>} />
+      {mfa && <Alert tone="amber" icon={ShieldCheck} title="Set up 2-step sign-in to go on">Your role needs it. Use an app such as Google Authenticator or Microsoft Authenticator.</Alert>}
+      {today?.check_out ? <p className="rounded-xl border border-edge bg-surface px-4 py-3 text-[15px]">Today: in at <b className="tabular">{time(today.check_in)}</b>, out at <b className="tabular">{time(today.check_out)}</b>{today.hours ? `, ${num(today.hours)} hours` : ""}.</p> : <CheckIn />}
+      {isLoading ? <Skeleton className="h-64" /> : (
+        <Tabs value={tab} onValueChange={setTab} tabs={[...(staff ? [{ value: "days", label: "Attendance" }, { value: "leave", label: "Leave" }, { value: "pay", label: "Payslips" }] : []), { value: "security", label: "Password & security" }, { value: "notify", label: "Notifications" }]}>
+          {staff && (
+            <>
+              <TabPanel value="days">
+                <Panel title="This month" bodyClass="p-0">
+                  <Table stack={false} columns={[{ label: "Date", render: (a) => fmtDate(a.date) }, { label: "In", render: (a) => time(a.check_in) }, { label: "Out", render: (a) => time(a.check_out) },
+                    { label: "Hours", right: true, render: (a) => (a.hours ? num(a.hours) : "—") }, { label: "", right: true, render: (a) => (a.flag ? <Badge tone="amber">{FLAG[a.flag] || a.flag.replace(/_/g, " ")}</Badge> : null) }]} rows={data.attendance} empty="No attendance this month yet" />
+                </Panel>
+                <p className="mt-2 text-[14px] text-muted">Checking in saves your location once, to show you are at the site or office.</p>
+              </TabPanel>
+              <TabPanel value="leave">
+                <Panel bodyClass="p-0">
+                  <Table stack={false} columns={[{ label: "Dates", render: (l) => <>{fmtDate(l.from_date)}{l.to_date !== l.from_date ? ` to ${fmtDate(l.to_date)}` : ""}<span className="block text-[13.5px] text-muted">{leaveName(l.ltype)}, {num(l.days)} day{l.days === 1 ? "" : "s"}</span></> },
+                    { label: "", right: true, render: (l) => <Badge tone={l.status === "approved" ? "green" : l.status === "rejected" ? "red" : "amber"}>{{ pending_approval: "Waiting", approved: "Approved", rejected: "Rejected", draft: "Draft" }[l.status] || l.status}</Badge> }]} rows={data.leaves} empty="No leave asked for yet" />
+                </Panel>
+              </TabPanel>
+              <TabPanel value="pay">
+                <Panel bodyClass="p-0">
+                  <Table stack={false} columns={[{ label: "Month", render: (p) => <span className="font-medium">{monthName(p.month)}</span> }, { label: "Paid to you", right: true, render: (p) => <span className="font-semibold">{inr(p.net)}</span> },
+                    { label: "", right: true, render: (p) => <Button size="sm" variant="outline" onClick={() => openFile(`/hr/payslip/${p.run_id}`, { name: `payslip-${p.month}.pdf`, type: "application/pdf", kind: "payslip" })}><FileText className="h-4 w-4" />Payslip</Button> }]} rows={data.payslips.map((p) => ({ ...p, id: p.run_id }))} empty="No payslips yet" />
+                </Panel>
+              </TabPanel>
+            </>
           )}
-        </Panel>
-        <Panel title="This month's attendance" className="lg:col-span-2" bodyClass="p-0">
-          <Table dense stack={false} columns={[{ label: "Date", render: (a) => fmtDate(a.date) }, { label: "In", render: (a) => a.check_in?.slice(11, 16) }, { label: "Out", render: (a) => a.check_out?.slice(11, 16) || "—" },
-            { label: "Hours", right: true, render: (a) => (a.hours ? num(a.hours) : "—") }, { label: "", render: (a) => (a.flag ? <Badge tone="amber">{a.flag.replace(/_/g, " ")}</Badge> : null) }]} rows={data?.attendance || []} empty="No attendance this month" />
-        </Panel>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Leave" bodyClass="p-0">
-          <Table dense columns={[{ label: "From", render: (l) => fmtDate(l.from_date) }, { label: "To", render: (l) => fmtDate(l.to_date) }, { label: "Days", right: true, key: "days" }, { label: "Type", render: (l) => l.ltype },
-            { label: "", render: (l) => <Badge tone={l.status === "approved" ? "green" : l.status === "rejected" ? "red" : "amber"}>{l.status === "pending_approval" ? "Waiting" : l.status}</Badge> }]} rows={data?.leaves || []} empty="No leave taken" />
-        </Panel>
-        <Panel title="Payslips" bodyClass="p-0">
-          <Table dense columns={[{ label: "Month", key: "month" }, { label: "Days paid", right: true, key: "days_paid" }, { label: "Gross", right: true, render: (p) => inr(p.gross) }, { label: "Net", right: true, render: (p) => <span className="font-semibold">{inr(p.net)}</span> },
-            { label: "", render: (p) => <Button size="sm" variant="ghost" onClick={() => openFile(`/e/payroll_runs/${p.run_id}/pdf?employee_id=${data.employee.id}`, { name: `payslip-${p.month}.pdf`, type: "application/pdf", kind: "payslip" })}><FileText className="h-3.5 w-3.5" />PDF</Button> }]} rows={data?.payslips || []} empty="No payslips yet" />
-        </Panel>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Security />
-        <Preferences />
-      </div>
-      <LeaveDialog open={leave} onClose={() => setLeave(false)} onDone={() => { setLeave(false); refetch(); }} />
+          <TabPanel value="security"><Security /></TabPanel>
+          <TabPanel value="notify"><Preferences /></TabPanel>
+        </Tabs>
+      )}
+      {data && !staff && <p className="text-[14.5px] text-muted">Your login isn't linked to an employee record, so there is no attendance or payslip here. HR can link it.</p>}
+      <LeaveDialog open={leave} onClose={() => setLeave(false)} onDone={() => { setLeave(false); refetch(); setTab("leave"); }} />
     </div>
   );
 }
@@ -82,10 +71,10 @@ function LeaveDialog({ open, onClose, onDone }) {
   const [v, setV] = useState({ ltype: "casual", from_date: todayIST(), to_date: todayIST(), reason: "" });
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={(x) => !x && onClose()} title="Apply for leave" description="It goes to HR or your branch manager for approval."
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={async () => { setBusy(true); try { await api.post("/hr/my-leave", v); toast.success("Leave request sent"); onDone(); } catch (ex) { toast.error(errMsg(ex)); } finally { setBusy(false); } }}>Send request</Button></>}>
-      <div className="space-y-3">
-        <Field label="Type"><Select value={v.ltype} onChange={(e) => setV((s) => ({ ...s, ltype: e.target.value }))} options={[["casual", "Casual"], ["sick", "Sick"], ["earned", "Earned"], ["comp_off", "Comp-off"], ["unpaid", "Unpaid"]].map(([a, b]) => ({ value: a, label: b }))} /></Field>
+    <Dialog open={open} onOpenChange={(x) => !x && onClose()} title="Ask for leave" description="It goes to HR or your branch manager. You are told when they decide."
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={async () => { setBusy(true); try { await api.post("/hr/my-leave", v); toast.success("Sent"); onDone(); } catch (ex) { toast.error(errMsg(ex)); } finally { setBusy(false); } }}>Send</Button></>}>
+      <div className="space-y-4">
+        <Field label="Type"><Select value={v.ltype} onChange={(e) => setV((s) => ({ ...s, ltype: e.target.value }))} options={LEAVE.map(([a, b]) => ({ value: a, label: b }))} /></Field>
         <div className="grid grid-cols-2 gap-3"><Field label="From"><Input type="date" value={v.from_date} onChange={(e) => setV((s) => ({ ...s, from_date: e.target.value }))} /></Field><Field label="To"><Input type="date" value={v.to_date} onChange={(e) => setV((s) => ({ ...s, to_date: e.target.value }))} /></Field></div>
         <Field label="Reason"><Textarea value={v.reason} onChange={(e) => setV((s) => ({ ...s, reason: e.target.value }))} /></Field>
       </div>
@@ -141,16 +130,16 @@ function Preferences() {
   const { data: people } = useApi("/users/lookup");
   async function save() { try { await api.put("/me/preferences", { notify_prefs: p, ...del }); toast.success("Saved"); refresh(); } catch (ex) { toast.error(errMsg(ex)); } }
   return (
-    <Panel title="Notifications and cover" actions={<Button size="sm" onClick={save}>Save</Button>}>
+    <Panel title="Tell me about" actions={<Button size="sm" onClick={save}>Save</Button>}>
       <div className="space-y-4">
         <div className="space-y-2">
-          <Switch checked={!!p.email} onChange={(x) => setP((s) => ({ ...s, email: x }))} label="Email me about approvals, assignments and alerts" />
-          <Switch checked={!!p.whatsapp} onChange={(x) => setP((s) => ({ ...s, whatsapp: x }))} label="WhatsApp me for urgent items" />
-          <Switch checked={!!p.digest} onChange={(x) => setP((s) => ({ ...s, digest: x }))} label="Daily summary at 9 am" />
+          <Switch checked={!!p.email} onChange={(x) => setP((s) => ({ ...s, email: x }))} label="Email: approvals, new work for me and alerts" />
+          <Switch checked={!!p.whatsapp} onChange={(x) => setP((s) => ({ ...s, whatsapp: x }))} label="WhatsApp: urgent things only" />
+          <Switch checked={!!p.digest} onChange={(x) => setP((s) => ({ ...s, digest: x }))} label="Daily summary at 8 in the evening" />
         </div>
         <div className="border-t border-edge pt-3">
           <p className="text-sm font-medium">Going on leave?</p>
-          <p className="mb-2 text-xs text-muted">Someone else can approve on your behalf until the date you set.</p>
+          <p className="mb-2 text-[14px] text-muted">Choose who approves for you, and until when.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Select value={del.delegate_to} onChange={(e) => setDel((s) => ({ ...s, delegate_to: e.target.value }))} options={(people || []).filter((x) => x.id !== user.id).map((x) => ({ value: x.id, label: `${x.name} (${x.role_label})` }))} placeholder="No one" />
             <Input type="date" value={del.delegate_until} onChange={(e) => setDel((s) => ({ ...s, delegate_until: e.target.value }))} aria-label="Until" />
@@ -191,8 +180,8 @@ export function Vault() {
   (items || []).forEach((i) => { (groups[i.category_label] = groups[i.category_label] || []).push(i); });
   return (
     <div className="space-y-5 pb-10">
-      <PageHead icon="file-lock-2" title="Password vault" sub="Company logins for TNPDCL, CEIG, tender portals, GST, PF and ESI, shared by role. Passwords are encrypted; every view and copy is logged."
-        actions={st.unlocked ? <><Button size="sm" variant="outline" onClick={async () => { await api.post("/vault/lock"); rs(); }}><Lock className="h-4 w-4" />Lock now</Button>{st.can_add && <Button size="sm" onClick={() => setAdd(true)}><Plus className="h-4 w-4" />Add a login</Button>}</> : null} />
+      <PageHead title="Password vault" sub="Company logins for TNPDCL, CEIG, tender portals, GST and more. Only the roles you choose see each one, and the app notes who looked."
+        actions={st.unlocked ? <><Button size="sm" variant="outline" onClick={async () => { await api.post("/vault/lock"); rs(); }}><Lock className="h-4 w-4" />Lock now</Button>{st.can_add && <Button size="sm" onClick={() => setAdd(true)}><Plus className="h-4 w-4" />New login</Button>}</> : null} />
       {!st.configured ? <Alert tone="amber" title="The vault is switched off">Set VAULT_KEY on the server (32 random bytes) to use it. See the deployment guide.</Alert> : !st.unlocked ? (
         <form onSubmit={unlock} className="max-w-sm space-y-3 rounded-xl border border-edge bg-surface p-5">
           <p className="flex items-center gap-2 font-medium"><Lock className="h-4 w-4" />Enter your password to open the vault</p>
@@ -256,4 +245,3 @@ function AddLogin({ presets, roles, onClose, onDone }) {
   );
 }
 
-export { Link, useEffect };

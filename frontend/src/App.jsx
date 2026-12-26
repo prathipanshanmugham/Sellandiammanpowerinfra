@@ -17,6 +17,7 @@ const ErpLayout = lazy(() => import("@/erp/Layout"));
 const EntityListPage = lazy(() => import("@/erp/EntityList"));
 const EntityDetailPage = lazy(() => import("@/erp/EntityDetail"));
 const Dashboard = lazy(() => import("@/erp/pages/Home").then((m) => ({ default: m.Dashboard })));
+const NoScreen = lazy(() => import("@/erp/pages/Home").then((m) => ({ default: m.NoScreen })));
 const Approvals = lazy(() => import("@/erp/pages/Home").then((m) => ({ default: m.Approvals })));
 const CalendarPage = lazy(() => import("@/erp/pages/Home").then((m) => ({ default: m.CalendarPage })));
 const Ceo = lazy(() => import("@/erp/pages/Ceo"));
@@ -31,6 +32,9 @@ const SettingsPage = lazy(() => import("@/erp/pages/Admin").then((m) => ({ defau
 const UsersPage = lazy(() => import("@/erp/pages/Admin").then((m) => ({ default: m.UsersPage })));
 const AuditPage = lazy(() => import("@/erp/pages/Admin").then((m) => ({ default: m.AuditPage })));
 const WebsiteEditor = lazy(() => import("@/erp/pages/Admin").then((m) => ({ default: m.WebsiteEditor })));
+const Area = lazy(() => import("@/erp/pages/Area"));
+const LearnHome = lazy(() => import("@/erp/pages/Learn").then((m) => ({ default: m.LearnHome })));
+const LessonPage = lazy(() => import("@/erp/pages/Learn").then((m) => ({ default: m.LessonPage })));
 const Me = lazy(() => import("@/erp/pages/Me"));
 const Vault = lazy(() => import("@/erp/pages/Me").then((m) => ({ default: m.Vault })));
 const AiAgents = lazy(() => import("@/erp/pages/Ai"));
@@ -100,6 +104,9 @@ export default function App() {
 
         <Route path="erp" element={<RequireStaff><ErpLayout /></RequireStaff>}>
           <Route index element={<Dashboard />} />
+          <Route path="area/:area" element={<Area />} />
+          <Route path="learn" element={<LearnHome />} />
+          <Route path="learn/:id" element={<LessonPage />} />
           <Route path="ceo" element={<Ceo />} />
           <Route path="approvals" element={<Approvals />} />
           <Route path="calendar" element={<CalendarPage />} />
@@ -123,7 +130,7 @@ export default function App() {
           <Route path="e/:key/:id" element={<EntityDetailPage />} />
           <Route path="projects/:id" element={<Go to="/erp/e/projects/:id" />} />
           <Route path="rfqs/:id/compare" element={<Go to="/erp/e/rfqs/:id" />} />
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<NoScreen />} />
         </Route>
 
         <Route element={<RequirePortal><PortalLayout /></RequirePortal>}>

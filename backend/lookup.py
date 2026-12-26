@@ -4,7 +4,8 @@ GET /api/lookup/{ref}?q=&for=purchase_orders&account_id=...  ->  [{id, title, su
 
   * title / sub: what the person reads (name first, then the few details that tell two similar records apart)
   * fill: values to put in the empty boxes of the form once it is chosen (the vendor of a purchase order, the unit and rate of
-    an item, the lines still to be received...). The form uses only the boxes it has, and never overwrites what was typed.
+    an item, the lines still to be received...); asked for with ?id=. The form uses only the boxes it has, and never overwrites
+    what was typed.
 
 A person may pick from a list if they can open it, or if they write any record that points to it (a store keeper picks items
 although the item master belongs to estimation)."""
@@ -59,6 +60,8 @@ FOR = {
     ("work_orders", "vendors"): {"vtype": {"$in": ["subcontractor", "labour_contractor", "service", None]}},
     ("projects", "proposals"): {"status": {"$in": ["accepted", "sent"]}},
     ("bank_guarantees", "tenders"): {"status": {"$nin": ["cancelled"]}},
+    # labour and hire rates sit in the same item list, but a store can't stock them
+    **{(k, "items"): {"category": {"$in": ["material", None]}} for k in ("purchase_requests", "purchase_orders", "rfqs", "vendor_quotes", "rate_contracts", "grns", "material_moves", "cable_drums", "serial_items", "dprs", "pm_jobs", "tickets")},
 }
 # a choice already made on the form narrows the next one (this client's invoices, this vendor's bills, this project's milestones)
 NARROW = ("account_id", "vendor_id", "project_id")
@@ -106,8 +109,8 @@ async def lookup(ref: str, request: Request, user=Depends(staff_user), q: str = 
         parts += [x for x in (OPEN_ONLY.get(ref), FOR.get((target, ref))) if x]
         for k in NARROW:
             v = request.query_params.get(k)
-            if v and k in fields:
-                parts.append({k: v})
+            if v and k in fields:  # the main store and drums that belong to no project yet can go to any project
+                parts.append({k: {"$in": [v, None, ""]} if k == "project_id" else v})
         if q:
             rx = {"$regex": re.escape(q), "$options": "i"}
             keys = list(dict.fromkeys((e.get("search") or []) + [e.get("title") or "name"] + (["code"] if e.get("number") else [])))
@@ -124,8 +127,12 @@ async def lookup(ref: str, request: Request, user=Depends(staff_user), q: str = 
     out = []
     for r in rows:
         x = {"id": r["id"], "title": str((refs.get(fields[e["title"]]["ref"]) or {}).get(r.get(e["title"])) if (fields.get(e.get("title")) or {}).get("t") == "ref" else ENG.title_of(e, r)), "sub": subtitle(e, fields, r, refs)}
-        f = await fill_for(ref, r, target, user)
+        # in the list only what costs nothing to work out; the form asks again with the chosen id for the rest
+        f = await fill_for(ref, r, target, user) if id or (ref == "items" and target not in BUYING) else None
         if f:
+            if target in REG.E and ref != "items":  # names of the records it fills in, so the form can show them
+                names = await ENG.ref_titles(REG.E[target], [f])
+                f["_refs"] = {k: v for k, v in names.items() if v}
             x["fill"] = f
         out.append(x)
     return out
@@ -182,6 +189,19 @@ async def billed_on_po(po):
     return done
 
 
+async def ra_items(p):
+    """The items of the next running bill: those of the last one, or of the estimate the project was won with. Only this bill's
+    quantity is left to type; what was billed before is worked out when it is saved."""
+    alive = {"deleted": {"$ne": True}}
+    last = await db.ra_bills.find_one({"project_id": p["id"], "status": {"$ne": "rejected"}, **alive}, {"_id": 0, "lines": 1}, sort=[("bill_no", -1)])
+    if last and last.get("lines"):
+        return [{k: ln.get(k) for k in ("description", "unit", "rate")} for ln in last["lines"]]
+    offer = await db.proposals.find_one({"id": p.get("proposal_id"), **alive}, {"_id": 0, "boq_id": 1}) if p.get("proposal_id") else None
+    b = await db.boqs.find_one({"$or": [{"id": (offer or {}).get("boq_id") or "-"}, {"project_id": p["id"], "status": "approved"}], **alive}, {"_id": 0, "lines": 1, "discount_pct": 1})
+    off = 1 - num((b or {}).get("discount_pct")) / 100
+    return [{"description": ln.get("description"), "unit": ln.get("unit"), "rate": round(num(ln.get("rate")) * off, 2)} for ln in (b or {}).get("lines") or []]
+
+
 async def on_the_way(kind, bill):
     """Payments already asked for on a bill but not paid yet."""
     rows = await db.vendor_payments.find({kind: bill["id"], "status": {"$in": ["draft", "pending_approval", "approved"]}, "deleted": {"$ne": True}}, {"_id": 0, "amount": 1}).to_list(100)
@@ -193,7 +213,7 @@ async def fill_for(ref, r, target, user):
     if ref == "items":
         return await item_fill(r, target, user)
     if ref == "projects":
-        return pick("account_id") | ({"retention_pct": r.get("retention_pct")} if target == "ra_bills" else {})
+        return pick("account_id") | ({"retention_pct": r.get("retention_pct"), "lines": await ra_items(r)} if target == "ra_bills" else {})
     if ref == "vendors" and target == "work_orders":
         pan = r.get("pan") or str(r.get("gstin") or "")[2:12]
         return {"tds_pct": ST.tds_contractor_pct(pan) if pan else 2}
@@ -253,6 +273,8 @@ async def fill_for(ref, r, target, user):
         return pick("account_id", "project_id") | ({"equipment": " ".join(x for x in (label_of("asset_kinds", r.get("kind")), r.get("make"), r.get("rating")) if x)} if target == "test_reports" else {})
     if ref == "boqs":
         return pick("account_id", "lead_id", "title")
+    if ref == "proposals" and target == "projects":
+        return pick("account_id", "contact_id", "lead_id") | {"name": r.get("title"), "contract_value": r.get("taxable")}
     if ref == "leads":
         return pick("account_id") | {"title": r.get("company") or r.get("name"), "address": r.get("town")}
     if ref == "tenders" and target == "bank_guarantees":

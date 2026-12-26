@@ -9,9 +9,11 @@ Field keys:  k key · t type · l label · req required · opts option list (cat
              referenced record's page) · pos (must be more than zero) · fmt (gstin / pan / ifsc / pin, checked) ·
              more (kept under "More details" in the form)
 Entity keys: quick (fields a new form shows first) · order [(start, end)] dates that must be in order · actions: label, from,
-             to, perm, need (must be filled), ask (asked for, may be blank), if (formula: only offered when true)
+             to, perm, need (must be filled), ask (asked for, may be blank), if (formula: only offered when true) ·
+             starts {box: {choice: {other box: value}}} what a form fills in once that choice is made
+Field keys:  show {box: value or [values]} the box only matters (and is only required) for these choices · help, help_if
 """
-from catalog import OPTIONS
+from catalog import OPTIONS, READINGS
 from roles import WRITE_ONLY, LIMITED
 
 TONES = ("gray", "blue", "amber", "green", "red", "violet", "teal")
@@ -51,6 +53,15 @@ def DT(k, l=None, **kw):
 
 def DTM(k, l=None, **kw):
     return F(k, "datetime", l, **kw)
+
+
+OWN_SPELLING = {"ctpt_analyser": "CT/PT analyser", "hv_tester": "HV tester", "vlf_tester": "VLF tester", "bdv_kit": "BDV kit", "pq_analyser": "Power quality analyser", "ladder_scaffold": "Ladder or scaffold", "two_wheeler": "Two-wheeler",
+                "jcb": "JCB", "cave_in": "Cave-in", "lt": "LT", "ht": "HT", "plc": "PLC", "autocad": "AutoCAD", "ht_connection": "HT connection", "lt_connection": "LT connection", "amc": "AMC"}
+
+
+def words(*values):
+    """words("hand_tool", "jcb") -> choices with readable labels"""
+    return [{"value": v, "label": OWN_SPELLING.get(v) or v.replace("_", " ").capitalize()} for v in values]
 
 
 def S(k, l=None, opts=None, **kw):
@@ -195,7 +206,7 @@ entity("leads", "crm", "Lead", "Leads", [
     search=["name", "phone", "email", "company", "code"],
     list=["code", "name", "company", "service", "supply", "town", "source", "stage", "owner_id", "score", "created_at"])
 
-entity("activities", "crm", "Activity", "Activities", [
+entity("activities", "crm", "Call or visit", "Calls & visits", [
     S("kind", "Type", [{"value": v, "label": l} for v, l in (("call", "Call"), ("whatsapp", "WhatsApp"), ("email", "Email"),
       ("meeting", "Meeting"), ("site_visit", "Site visit"), ("note", "Note"), ("follow_up", "Follow-up"))], req=True),
     T("subject", req=True), TA("notes"), R("lead_id", "Lead", "leads", child=True), R("account_id", "Client", "accounts", child=True),
@@ -221,7 +232,7 @@ entity("surveys", "crm", "Site survey", "Site surveys", [
     list=["code", "survey_type", "lead_id", "account_id", "scheduled_at", "engineer_id", "status"])
 
 entity("partners", "crm", "Referral partner", "Referral partners", [
-    T("name", req=True, search=True), S("type", "Type", [{"value": v, "label": v.capitalize()} for v in ("electrician", "architect", "consultant", "builder", "other")]),
+    T("name", req=True, search=True), S("type", "Type", words("electrician", "architect", "consultant", "builder", "other")),
     PH(search=True), EM(), T("town"), P("commission_pct", "Commission", default=2), B("active", default=True), TA("notes"),
 ], icon="handshake", list=["name", "type", "phone", "town", "commission_pct", "active"])
 
@@ -237,7 +248,7 @@ entity("qr_codes", "marketing", "QR code", "QR codes", [
 ], icon="qr-code", title="label", list=["label", "kind", "target", "token", "scans", "leads"])
 
 # =========================================================================== Estimation
-entity("items", "estimation", "Item", "Item master", [
+entity("items", "estimation", "Item", "Items & rates", [
     T("name", req=True, search=True), S("category", "Category", "item_categories", default="material", filter=True),
     S("group", "Group", "item_groups", filter=True), T("make", search=True), TA("spec", "Specification"), S("unit", "Unit", "units", default="nos"),
     M("std_rate", "Selling rate"), M("cost_rate", "Cost rate", hide="cost"), S("gst_rate", "GST %", "gst_rates", default="18"),
@@ -258,7 +269,7 @@ entity("rate_analyses", "estimation", "Rate analysis", "Rate analyses", [
     M("rate", "Rate per unit", calc="round(direct + overhead + profit, 2)", ro=True),
 ], icon="calculator", list=["name", "unit", "direct", "rate"])
 
-entity("sor_items", "estimation", "Schedule-of-rates item", "Schedules of rates", [
+entity("sor_items", "estimation", "SOR rate", "Government rates (SOR)", [
     S("library", "Library", [{"value": v, "label": l} for v, l in (("tnpdcl", "TNPDCL"), ("pwd", "TN PWD"), ("cpwd", "CPWD DSR"),
       ("client", "Client SOR"), ("own", "Our standard"))], filter=True), T("year", filter=True), T("sor_code", "SOR code", search=True),
     TA("description", req=True, search=True), S("unit", "Unit", "units"), M("rate", "Rate"),
@@ -270,7 +281,7 @@ BOQ_LINE = [T("section", "Section"), R("item_id", "Item", "items"), TA("descript
             M("amount", "Amount", calc="round(qty * rate, 2)", ro=True),
             M("gst_amt", "GST", calc="round(qty * rate * gst_rate / 100, 2)", ro=True),
             M("cost_amount", "Cost", calc="round(qty * cost, 2)", ro=True, hide="cost")]
-entity("boqs", "estimation", "Estimate (BOQ)", "Estimates (BOQ)", [
+entity("boqs", "estimation", "Estimate", "Estimates", [
     T("title", req=True, search=True), R("lead_id", "Lead", "leads", child=True), R("account_id", "Client", "accounts", child=True),
     R("tender_id", "Tender", "tenders", child=True), R("project_id", "Project", "projects"), N("version", default=1),
     L("lines", "Bill of quantities", BOQ_LINE),
@@ -339,7 +350,7 @@ entity("bank_guarantees", "tenders", "Bank guarantee", "Bank guarantees", [
     status={"field": "status", "states": st(("active", "Active", "green"), ("released", "Released", "gray"), ("claimed", "Claimed", "red"), ("expired", "Expired", "amber"))},
     list=["kind", "bg_no", "bank", "amount", "valid_until", "claim_until", "status"])
 
-entity("prequal_docs", "tenders", "Pre-qualification document", "Pre-qualification library", [
+entity("prequal_docs", "tenders", "Tender paper", "Tender papers", [
     T("name", req=True), S("category", "Category", [{"value": v, "label": l} for v, l in (("financials", "Financials"), ("experience", "Work experience"),
       ("licences", "Licences"), ("certificates", "Certificates"), ("profiles", "Company profile"), ("other", "Other"))]),
     FILE("file", req=True), DT("valid_until"), TA("notes"),
@@ -361,7 +372,7 @@ entity("projects", "projects", "Project", "Projects", [
     R("manager_id", "Project manager", "users", filter=True, group="Team"), RS("team_ids", "Site team", "users", group="Team"),
     RS("consultant_ids", "Consultants / architects", "contacts", group="Team"),
     DT("start_date", "Start", group="Schedule"), DT("end_date", "Planned finish", group="Schedule"), DT("actual_end", "Actual finish", group="Schedule"),
-    P("percent_complete", "% complete", ro=True, group="Schedule"),
+    P("percent_complete", "Work done", ro=True, group="Schedule"),
     P("retention_pct", "Retention", default=5, group="Commercial"), M("mobilisation_advance", "Mobilisation advance", group="Commercial"),
     P("advance_recovery_pct", "Advance recovery per bill", default=10, group="Commercial"),
     P("ld_pct_per_week", "LD per week of delay", default=0.5, group="Commercial"), P("ld_cap_pct", "LD cap", default=5, group="Commercial"),
@@ -381,26 +392,26 @@ entity("projects", "projects", "Project", "Projects", [
     list=["code", "name", "account_id", "supply", "capacity_kva", "contract_value", "manager_id", "percent_complete", "status"],
     portal={"client": "account_id", "consultant": "consultant_ids"})
 
-entity("milestones", "projects", "Milestone", "Schedule", [
+entity("milestones", "projects", "Milestone", "Milestones", [
     PROJECT(req=True), T("name", req=True), T("wbs", "WBS"), P("weight_pct", "Weight", default=10), DT("planned_start", req=True),
-    DT("planned_end", req=True), DT("actual_start"), DT("actual_end"), P("percent", "% done"), RS("depends_on", "Depends on", "milestones"),
+    DT("planned_end", req=True), DT("actual_start"), DT("actual_end"), P("percent", "Work done"), RS("depends_on", "Depends on", "milestones"),
     P("billing_pct", "Payment milestone %"), TA("notes"),
 ], icon="calendar-range", sort="planned_start", project=True, order=[("planned_start", "planned_end"), ("actual_start", "actual_end")],
     status={"field": "status", "states": st(("not_started", "Not started", "gray"), ("in_progress", "In progress", "blue"), ("done", "Done", "green"), ("delayed", "Delayed", "red"))},
     list=["wbs", "name", "planned_start", "planned_end", "percent", "status"], portal={"client": "project", "consultant": "project"})
 
-entity("dprs", "site", "Daily progress report", "Daily progress reports", [
-    PROJECT(req=True), DT("date", req=True), S("weather", "Weather", [{"value": v, "label": v.capitalize()} for v in ("clear", "cloudy", "rain", "heavy_rain", "hot")], default="clear"),
+entity("dprs", "site", "Daily report", "Daily reports", [
+    PROJECT(req=True), DT("date", req=True), S("weather", "Weather", words("clear", "cloudy", "rain", "heavy_rain", "hot"), default="clear"),
     L("manpower", "Manpower", [S("trade", "Trade", "trades"), N("own", "Own"), N("subcon", "Subcontract")]),
-    N("manpower_total", "Total manpower", calc="sum(manpower.own) + sum(manpower.subcon)", ro=True),
+    N("manpower_total", "People", calc="sum(manpower.own) + sum(manpower.subcon)", ro=True),
     L("work_done", "Work done", [TA("description"), N("qty", "Qty"), S("unit", "Unit", "units"), T("location")]),
     L("materials", "Materials used", [R("item_id", "Item", "items"), N("qty", "Qty"), S("unit", "Unit", "units")]),
-    TA("equipment", "Equipment on site"), TA("hindrances", "Hindrances"), TA("safety", "Safety observations"),
-    FILES("photos", "Photos (time-stamped)"), GEO(), B("share_with_client", "Share with client", default=True),
+    TA("equipment", "Equipment on site"), TA("hindrances", "Anything holding the work up?"), TA("safety", "Safety"),
+    FILES("photos", "Photos"), GEO(), B("share_with_client", "Share with client", default=True),
 ], icon="notebook-pen", title="date", sort="-date", project=True,
     list=["date", "project_id", "manpower_total", "weather", "created_by"], portal={"client": "project", "consultant": "project"})
 
-entity("hindrances", "site", "Hindrance", "Hindrance register", [
+entity("hindrances", "site", "Hindrance", "Hindrances", [
     PROJECT(req=True), DT("raised_on", req=True), TA("description", req=True),
     S("cause", "Cause", [{"value": v, "label": l} for v, l in (("client", "Client"), ("discom", "TNPDCL / discom"), ("weather", "Weather"),
       ("material", "Material"), ("design", "Design / drawings"), ("other_agency", "Other agency"), ("own", "Our side"))]),
@@ -409,14 +420,14 @@ entity("hindrances", "site", "Hindrance", "Hindrance register", [
     status={"field": "status", "states": st(("open", "Open", "red"), ("resolved", "Resolved", "green"))},
     list=["raised_on", "project_id", "description", "cause", "impact_days", "status"])
 
-entity("rfis", "site", "RFI", "RFIs", [
+entity("rfis", "site", "Question (RFI)", "Questions (RFI)", [
     PROJECT(req=True), T("subject", req=True), TA("question", req=True), S("to", "To", [{"value": "client", "label": "Client"}, {"value": "consultant", "label": "Consultant"}]),
     DT("due_on"), TA("answer"), DT("answered_on"),
 ], icon="message-square-reply", number={"prefix": "RFI", "kind": "year"}, title="subject", project=True,
     status={"field": "status", "states": st(("open", "Open", "amber"), ("answered", "Answered", "green"), ("closed", "Closed", "gray"))},
     list=["code", "project_id", "subject", "to", "due_on", "status"], portal={"client": "project", "consultant": "project"})
 
-entity("drawings", "site", "Drawing", "Drawing register", [
+entity("drawings", "site", "Drawing", "Drawings", [
     PROJECT(req=True), T("number", "Drawing no.", req=True, search=True), T("title", req=True, search=True),
     S("dtype", "Type", [{"value": v, "label": l} for v, l in (("sld", "Single-line diagram"), ("layout", "Layout"), ("cable_schedule", "Cable schedule"),
       ("earthing", "Earthing layout"), ("panel_ga", "Panel GA"), ("lighting", "Lighting layout"), ("substation", "Substation layout"), ("other", "Other"))]),
@@ -425,10 +436,10 @@ entity("drawings", "site", "Drawing", "Drawing register", [
 ], icon="pencil-ruler", title="number", project=True,
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("submitted", "Submitted", "blue"), ("approved", "Approved", "green"),
             ("approved_with_comments", "Approved with comments", "teal"), ("rejected", "Rejected", "red"), ("superseded", "Superseded", "gray"), ("as_built", "As-built", "violet"))},
-    actions={"submit": {"label": "Submit for approval", "from": ["draft", "rejected", "approved_with_comments"], "to": "submitted", "perm": "w"}},
+    actions={"submit": {"label": "Send for approval", "from": ["draft", "rejected", "approved_with_comments"], "to": "submitted", "perm": "w"}},
     list=["number", "title", "dtype", "revision", "status", "submitted_on", "approved_on"], portal={"client": "project", "consultant": "project"})
 
-entity("mb_entries", "site", "Measurement", "Measurement book", [
+entity("mb_entries", "site", "Measurement", "Measurements", [
     PROJECT(req=True), DT("date", req=True), TA("description", "BOQ item", req=True), R("item_id", "Item", "items"), T("location"),
     N("nos", "Nos", default=1), N("length", "L"), N("breadth", "B"), N("height", "H"),
     N("qty", "Quantity", calc="round(nos * if(length, length, 1) * if(breadth, breadth, 1) * if(height, height, 1), 3)", ro=True),
@@ -447,7 +458,7 @@ entity("ra_bills", "projects", "RA bill", "RA bills", [
     L("lines", "Abstract", RA_LINE),
     M("gross", "Gross this bill", calc="round(sum(lines.this_amount), 2)", ro=True),
     P("retention_pct", "Retention"), M("retention", calc="round(gross * retention_pct / 100, 2)", ro=True),
-    M("advance_recovery", "Advance recovery"), P("tds_pct", "TDS (194C)", default=2),
+    M("advance_recovery", "Advance recovery"), P("tds_pct", "TDS", default=2, help="What the client keeps back for income tax: 1% if our firm is one person's or an HUF, 2% others"),
     M("tds", "TDS", calc="round(gross * tds_pct / 100, 2)", ro=True), M("other_deductions", "Other deductions"),
     S("gst_rate", "GST %", "gst_rates", default="18"), M("gst", "GST", calc="round(gross * gst_rate / 100, 2)", ro=True),
     M("net", "Net payable", calc="round(gross + gst - retention - advance_recovery - tds - other_deductions, 2)", ro=True),
@@ -460,7 +471,7 @@ entity("ra_bills", "projects", "RA bill", "RA bills", [
              "certify": {"label": "Record certification", "from": ["submitted"], "to": "certified", "perm": "w", "need": ["certified_amount", "certified_on"]}},
     list=["code", "project_id", "bill_no", "period_to", "gross", "net", "status"], portal={"client": "project"})
 
-entity("variations", "projects", "Variation", "Variations & extra items", [
+entity("variations", "projects", "Extra work", "Extra work", [
     PROJECT(req=True), T("title", req=True), TA("reason"),
     L("lines", "Items", [TA("description"), N("qty"), S("unit", "Unit", "units"), M("rate"), M("amount", calc="round(qty * rate, 2)", ro=True)]),
     M("amount", calc="round(sum(lines.amount), 2)", ro=True), DT("client_approved_on"), T("client_approved_by"),
@@ -474,7 +485,7 @@ entity("variations", "projects", "Variation", "Variations & extra items", [
              "client_reject": {"label": "Client rejected", "from": ["sent"], "to": "client_rejected", "perm": "w"}},
     list=["code", "project_id", "title", "amount", "status"], portal={"client": "project"})
 
-entity("snags", "site", "Snag", "Snag list", [
+entity("snags", "site", "Snag", "Snags", [
     PROJECT(req=True), TA("description", req=True), T("location"), S("priority", "Priority", "ticket_priority", default="normal"),
     FILE("photo"), R("assigned_to", "Assigned to", "users"), DT("due_on"), B("client_signoff", "Client signed off"),
 ], icon="list-todo", title="description", project=True,
@@ -490,7 +501,7 @@ entity("handovers", "projects", "Handover", "Handovers", [
 ], icon="package-check", title="date", project=True, list=["project_id", "date", "client_rep", "signed"], portal={"client": "project"})
 
 # =========================================================================== Quality & testing
-entity("inspections", "quality", "Inspection", "Inspections (QA/QC)", [
+entity("inspections", "quality", "Quality check", "Quality checks", [
     PROJECT(req=True), S("itype", "Inspection", [{"value": v, "label": l} for v, l in (("material_receipt", "Material receipt"), ("cable_laying", "Cable laying"),
       ("termination", "Termination"), ("earthing", "Earthing"), ("panel_erection", "Panel erection"), ("transformer_erection", "Transformer erection"),
       ("pre_commissioning", "Pre-commissioning"))], req=True),
@@ -500,17 +511,16 @@ entity("inspections", "quality", "Inspection", "Inspections (QA/QC)", [
 ], icon="clipboard-check", number={"prefix": "ITP", "kind": "year"}, title="code", project=True,
     list=["code", "project_id", "itype", "date", "result", "inspected_by"], portal={"client": "project", "consultant": "project"})
 
-entity("ncrs", "quality", "Non-conformance", "Non-conformance reports", [
-    PROJECT(req=True), TA("description", req=True), S("severity", "Severity", [{"value": v, "label": v.capitalize()} for v in ("minor", "major", "critical")]),
+entity("ncrs", "quality", "Quality problem", "Quality problems (NCR)", [
+    PROJECT(req=True), TA("description", req=True), S("severity", "Severity", words("minor", "major", "critical")),
     DT("raised_on", req=True), TA("root_cause"), TA("corrective_action"), DT("due_on"), DT("closed_on"),
 ], icon="badge-alert", number={"prefix": "NCR", "kind": "year"}, title="code", project=True,
     status={"field": "status", "states": st(("open", "Open", "red"), ("action_taken", "Action taken", "amber"), ("closed", "Closed", "green"))},
     list=["code", "project_id", "description", "severity", "due_on", "status"])
 
 entity("instruments", "testing", "Test instrument", "Test instruments", [
-    T("name", req=True), S("itype", "Type", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in (
-        "insulation_tester", "earth_tester", "ctpt_analyser", "relay_test_kit", "hv_tester", "vlf_tester", "bdv_kit",
-        "winding_resistance", "multimeter", "clamp_meter", "thermal_camera", "pq_analyser", "other")]),
+    T("name", req=True), S("itype", "Type", words("insulation_tester", "earth_tester", "ctpt_analyser", "relay_test_kit", "hv_tester", "vlf_tester", "bdv_kit",
+        "winding_resistance", "multimeter", "clamp_meter", "thermal_camera", "pq_analyser", "other")),
     T("make"), T("model"), T("serial_no", "Serial no.", req=True), DT("calibration_on", "Calibrated on"), DT("calibration_due", "Calibration due", req=True),
     FILE("certificate", "Calibration certificate"), R("issued_to", "Issued to", "users"),
 ], icon="gauge", title="name",
@@ -528,10 +538,11 @@ entity("test_reports", "testing", "Test report", "Test reports", [
 ], icon="activity", number={"prefix": "TR", "kind": "year"}, title="code",
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("issued", "Issued", "green"))},
     actions={"issue": {"label": "Issue certificate", "from": ["draft"], "to": "issued", "perm": "w", "need": ["result", "tested_by"]}},
+    starts={"test_type": {t: {"readings": [{"point": p, "unit": u} for p, u in rows]} for t, rows in READINGS.items()}},
     list=["code", "test_type", "equipment", "project_id", "date", "result", "status"], portal={"client": "project", "consultant": "project"})
 
 # =========================================================================== Liaison
-entity("liaisons", "liaison", "Approval / liaison", "Approvals & liaison", [
+entity("liaisons", "liaison", "TNPDCL / CEIG application", "TNPDCL & CEIG", [
     S("kind", "Application", "liaison_kinds", req=True, filter=True), R("project_id", "Project", "projects", child=True),
     R("account_id", "Client", "accounts", child=True), S("authority", "Authority", [{"value": v, "label": v} for v in ("TNPDCL", "TANTRANSCO", "CEIG", "Other")], default="TNPDCL"),
     T("application_no", "Application no."), T("office", "Office / section"),
@@ -546,7 +557,7 @@ entity("liaisons", "liaison", "Approval / liaison", "Approvals & liaison", [
     list=["code", "kind", "project_id", "authority", "application_no", "stage", "next_follow_up"], portal={"client": "account_id"})
 
 # =========================================================================== Procurement
-entity("vendors", "procurement", "Vendor", "Vendors & subcontractors", [
+entity("vendors", "procurement", "Vendor", "Vendors", [
     T("name", req=True, search=True), S("vtype", "Type", [{"value": v, "label": l} for v, l in (("supplier", "Supplier"), ("subcontractor", "Subcontractor"),
       ("labour_contractor", "Labour contractor"), ("transporter", "Transporter / crane hire"), ("service", "Service provider"))], default="supplier", filter=True),
     MS("categories", "Supplies", "item_groups"), T("gstin", "GSTIN", fmt="gstin"), T("pan", "PAN", fmt="pan", help="The 4th letter decides TDS: P or H is 1%, others 2%, no PAN 20%"),
@@ -567,7 +578,7 @@ entity("purchase_requests", "procurement", "Material request", "Material request
             ("rejected", "Rejected", "red"), ("ordered", "Ordered", "blue"), ("closed", "Closed", "green"))},
     approval={"amount": None}, list=["code", "project_id", "required_by", "status", "created_by"])
 
-entity("rfqs", "procurement", "RFQ", "RFQs", [
+entity("rfqs", "procurement", "Price enquiry (RFQ)", "Price enquiries (RFQ)", [
     R("pr_id", "Material request", "purchase_requests", child=True), PROJECT(), RS("vendor_ids", "Vendors asked", "vendors"),
     L("lines", "Items", ITEM_LINE), DT("due_on", "Quotes due"), TA("terms"),
 ], icon="mails", number={"doc": "RFQ"}, title="code", branch=True,
@@ -603,7 +614,7 @@ entity("purchase_orders", "procurement", "Purchase order", "Purchase orders", [
              "cancel": {"label": "Cancel", "from": ["draft", "approved", "sent"], "to": "cancelled", "perm": "w", "reason": True}},
     list=["code", "vendor_id", "project_id", "date", "total", "status"], portal={"vendor": "vendor_id"}, locked=["received", "closed", "cancelled"])
 
-entity("grns", "stores", "Goods receipt", "Goods receipts (GRN)", [
+entity("grns", "stores", "Goods receipt", "Goods received", [
     R("po_id", "Purchase order", "purchase_orders", child=True), R("vendor_id", "Vendor", "vendors", req=True), R("store_id", "Store", "stores", req=True),
     PROJECT(), DT("date", req=True), T("dc_no", "Delivery challan no."), T("invoice_no", "Vendor invoice no."), T("vehicle_no", "Vehicle no."),
     L("lines", "Received", [R("item_id", "Item", "items", req=True), N("ordered_qty", "Ordered", ro=True), N("received_qty", "Received"),
@@ -612,8 +623,8 @@ entity("grns", "stores", "Goods receipt", "Goods receipts (GRN)", [
       TA("serial_nos", "Serial numbers (one per line)")]),
     FILES("photos"), TA("notes"),
 ], icon="package-open", number={"doc": "GRN"}, title="code", branch=True,
-    status={"field": "status", "states": st(("draft", "Draft", "gray"), ("posted", "Posted to stock", "green"))},
-    actions={"post": {"label": "Post to stock", "from": ["draft"], "to": "posted", "perm": "w", "confirm": "Posting adds the accepted quantities to stock. It can't be undone."}},
+    status={"field": "status", "states": st(("draft", "Draft", "gray"), ("posted", "In stock", "green"))},
+    actions={"post": {"label": "Put into stock", "from": ["draft"], "to": "posted", "perm": "w", "confirm": "The accepted quantities are added to the store. This can't be undone."}},
     list=["code", "po_id", "vendor_id", "store_id", "date", "status"], locked=["posted"])
 
 entity("vendor_bills", "finance", "Vendor bill", "Vendor bills", [
@@ -638,7 +649,7 @@ entity("rate_contracts", "procurement", "Rate contract", "Rate contracts", [
     DT("valid_from"), DT("valid_to"), TA("notes"),
 ], icon="file-lock-2", title="item_id", order=[("valid_from", "valid_to")], list=["vendor_id", "item_id", "rate", "valid_from", "valid_to"])
 
-entity("vendor_registrations", "procurement", "Vendor registration", "Vendor registrations (website)", [
+entity("vendor_registrations", "procurement", "Vendor registration", "New vendor registrations", [
     T("company", req=True), S("vtype", "Type", [{"value": "supplier", "label": "Supplier"}, {"value": "subcontractor", "label": "Subcontractor"},
       {"value": "labour_contractor", "label": "Labour contractor"}, {"value": "transporter", "label": "Transporter"}]),
     T("trade", "Trade / products"), T("gstin", "GSTIN"), T("contact_person"), PH(), EM(), T("town"), T("licence_no", "Licence no."), FILES("documents"),
@@ -660,16 +671,17 @@ entity("stock_moves", "stores", "Stock movement", "Stock ledger", [
     T("ref_code", "Reference"), R("project_id", "Project", "projects"), T("drum_no"), T("serial_no"), T("note"),
 ], icon="arrow-left-right", readonly=True, title="ref_code", sort="-created_at", list=["date", "item_id", "store_id", "qty", "kind", "ref_code", "project_id"])
 
-entity("material_moves", "stores", "Material movement", "Issues, returns & transfers", [
+entity("material_moves", "stores", "Issue or transfer", "Issues & transfers", [
     S("mtype", "Type", [{"value": v, "label": l} for v, l in (("issue", "Issue to project"), ("return", "Return from project"),
       ("transfer", "Transfer between stores"), ("adjustment", "Stock adjustment"), ("scrap", "Scrap"))], req=True, filter=True),
-    R("from_store_id", "From store", "stores"), R("to_store_id", "To store", "stores"), PROJECT(), DT("date", req=True),
-    L("lines", "Items", [R("item_id", "Item", "items", req=True), N("qty", "Qty (+/- for adjustment)"), R("drum_id", "Cable drum", "cable_drums"),
-      T("serial_no", "Serial no."), T("remarks")]),
+    R("from_store_id", "From store", "stores", req=True, show={"mtype": ["issue", "transfer", "adjustment", "scrap"]}), R("to_store_id", "To store", "stores", req=True, show={"mtype": ["return", "transfer"]}),
+    PROJECT(req=True, show={"mtype": ["issue", "return"]}), DT("date", req=True),
+    L("lines", "Items", [R("item_id", "Item", "items", req=True), N("qty", "Qty"), R("drum_id", "Cable drum", "cable_drums"),
+      T("serial_no", "Serial no."), T("remarks")], help="Write 5 to add 5 to the stock, and -5 to take 5 away", help_if={"mtype": "adjustment"}),
     T("vehicle_no", "Vehicle no."), TA("notes"),
 ], icon="arrow-left-right", number={"doc": "MM"}, title="code", branch=True,
-    status={"field": "status", "states": st(("draft", "Draft", "gray"), ("posted", "Posted", "green"), ("in_transit", "In transit", "amber"), ("received", "Received", "green"))},
-    actions={"post": {"label": "Post", "from": ["draft"], "to": "posted", "perm": "w", "confirm": "Posting changes stock. It can't be undone."},
+    status={"field": "status", "states": st(("draft", "Draft", "gray"), ("posted", "Done", "green"), ("in_transit", "In transit", "amber"), ("received", "Received", "green"))},
+    actions={"post": {"label": "Confirm", "from": ["draft"], "to": "posted", "perm": "w", "confirm": "This changes the stock. It can't be undone."},
              "receive": {"label": "Receive at store", "from": ["in_transit"], "to": "received", "perm": "w"}},
     list=["code", "mtype", "from_store_id", "to_store_id", "project_id", "date", "status"], locked=["posted", "in_transit", "received"])
 
@@ -683,7 +695,7 @@ entity("cable_drums", "stores", "Cable drum", "Cable drums", [
     status={"field": "status", "states": st(("in_store", "In store", "blue"), ("at_site", "At site", "violet"), ("empty", "Empty", "gray"), ("returned", "Returned to vendor", "green"))},
     list=["drum_no", "item_id", "size", "initial_length", "remaining_length", "store_id", "project_id", "status"])
 
-entity("serial_items", "stores", "Serial-tracked item", "Serial numbers", [
+entity("serial_items", "stores", "Serial number", "Serial numbers", [
     R("item_id", "Item", "items", req=True), T("serial_no", "Serial no.", req=True, search=True), T("make"), T("model"), T("rating"),
     R("store_id", "Store", "stores"), PROJECT(), R("asset_id", "Installed as", "installed_assets"), R("grn_id", "GRN", "grns"), DT("warranty_until"),
 ], icon="scan-barcode", title="serial_no",
@@ -692,8 +704,7 @@ entity("serial_items", "stores", "Serial-tracked item", "Serial numbers", [
 
 # =========================================================================== Tools, plant & vehicles
 entity("tools", "plant", "Tool", "Tools & plant", [
-    T("name", req=True, search=True), S("tcat", "Category", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in (
-        "hand_tool", "power_tool", "crimping", "cable_pulling", "lifting", "ladder_scaffold", "safety_equipment", "other")]),
+    T("name", req=True, search=True), S("tcat", "Category", words("hand_tool", "power_tool", "crimping", "cable_pulling", "lifting", "ladder_scaffold", "safety_equipment", "other")),
     T("make"), T("serial_no"), M("value", hide="cost"), R("store_id", "Kept at", "stores"), T("issued_to", "Issued to"), DT("issued_on"),
     DT("expected_return"), PROJECT(),
 ], icon="wrench", number={"prefix": "T", "kind": "plain"},
@@ -701,7 +712,7 @@ entity("tools", "plant", "Tool", "Tools & plant", [
     list=["code", "name", "tcat", "issued_to", "project_id", "expected_return", "status"])
 
 entity("vehicles", "plant", "Vehicle", "Vehicles", [
-    T("reg_no", "Registration no.", req=True), S("vtype", "Type", [{"value": v, "label": v.capitalize()} for v in ("truck", "pickup", "car", "two_wheeler", "crane", "hydra", "jcb")]),
+    T("reg_no", "Registration no.", req=True), S("vtype", "Type", words("truck", "pickup", "car", "two_wheeler", "crane", "hydra", "jcb")),
     T("make_model", "Make / model"), B("owned", default=True), DT("insurance_until", req=True), DT("fitness_until"), DT("permit_until"), DT("puc_until", "PUC until"),
     T("driver_name", "Driver"), DT("driver_licence_until", "Driver licence until"), N("odometer", "Odometer", "km"),
 ], icon="truck", title="reg_no",
@@ -714,14 +725,14 @@ entity("trips", "plant", "Trip", "Trips", [
     N("fuel_litres", "Fuel", "litres"), M("fuel_cost", "Fuel cost"),
 ], icon="route", title="date", list=["date", "vehicle_id", "from_place", "to_place", "project_id", "km"])
 
-entity("hires", "plant", "Equipment hire", "Crane & equipment hire", [
+entity("hires", "plant", "Crane or hire", "Cranes & hires", [
     T("equipment", req=True), R("vendor_id", "Vendor", "vendors"), PROJECT(), DT("from_date", req=True), DT("to_date"),
     S("unit", "Charged per", [{"value": v, "label": v} for v in ("day", "hour", "trip", "month")], default="day"), N("qty"), M("rate"),
     M("amount", calc="round(qty * rate, 2)", ro=True),
 ], icon="construction", title="equipment", order=[("from_date", "to_date")], list=["equipment", "vendor_id", "project_id", "from_date", "amount"])
 
 # =========================================================================== Subcontractors & labour
-entity("work_orders", "subcon", "Work order", "Subcontract work orders", [
+entity("work_orders", "subcon", "Subcontract order", "Subcontract orders", [
     R("vendor_id", "Subcontractor", "vendors", req=True, child=True), PROJECT(req=True), TA("scope", req=True),
     L("lines", "Rates", [TA("description"), S("unit", "Unit", "units"), N("qty"), M("rate"), M("amount", calc="round(qty * rate, 2)", ro=True)]),
     M("total", calc="round(sum(lines.amount), 2)", ro=True), P("retention_pct", "Retention", default=5),
@@ -749,7 +760,7 @@ entity("sc_bills", "subcon", "Subcontractor bill", "Subcontractor bills", [
             ("rejected", "Rejected", "red"), ("paid", "Paid", "green"))},
     approval={"amount": "net"}, list=["code", "vendor_id", "work_order_id", "period_to", "gross", "net", "status"], portal={"subcontractor": "vendor_id"})
 
-entity("workers", "subcon", "Worker", "Workers", [
+entity("workers", "subcon", "Site worker", "Site workers", [
     T("name", req=True, search=True), PH(), S("trade", "Trade", "trades"), R("contractor_id", "Labour contractor (blank = own)", "vendors"),
     T("id_type", "ID type", default="Aadhaar"), T("id_last4", "ID last 4 digits", help="Only the last 4 digits are kept"),
     T("permit_no", "Wireman permit / competency no."), DT("permit_valid_until", "Permit valid until"), DT("medical_fit_until", "Medically fit until"),
@@ -758,7 +769,7 @@ entity("workers", "subcon", "Worker", "Workers", [
 ], icon="users-round", number={"prefix": "W", "kind": "plain"}, list=["code", "name", "trade", "contractor_id", "permit_valid_until", "medical_fit_until", "active"],
     portal={"subcontractor": "contractor_id"})
 
-entity("labour_attendance", "site", "Labour attendance", "Labour attendance", [
+entity("labour_attendance", "site", "Site attendance", "Site attendance", [
     PROJECT(req=True), DT("date", req=True), R("worker_id", "Worker", "workers", req=True),
     S("present", "Attendance", [{"value": "present", "label": "Present"}, {"value": "half_day", "label": "Half day"}, {"value": "absent", "label": "Absent"}], default="present"),
     T("in_time", "In"), T("out_time", "Out"), N("ot_hours", "Overtime", "h"), GEO(), FILE("photo"),
@@ -766,10 +777,10 @@ entity("labour_attendance", "site", "Labour attendance", "Labour attendance", [
     portal={"subcontractor": "worker"})
 
 # =========================================================================== Safety
-entity("permits", "hse", "Permit to work", "Permits to work", [
+entity("permits", "hse", "Work permit", "Work permits", [
     PROJECT(req=True), S("ptype", "Permit type", "permit_types", req=True, filter=True), T("location", req=True), T("equipment", "Equipment / circuit"),
     TA("description", "Work to be done", req=True),
-    MS("hazards", "Hazards", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in ("electric_shock", "arc_flash", "fall", "fire", "toxic_gas", "cave_in", "induced_voltage", "heat")]),
+    MS("hazards", "Hazards", words("electric_shock", "arc_flash", "fall", "fire", "toxic_gas", "cave_in", "induced_voltage", "heat")),
     L("precautions", "Precautions", [T("check"), B("done")], default=[{"check": c, "done": False} for c in (
         "Circuit isolated and locked out", "Tested dead with approved tester", "Earthed on both sides", "Danger boards and barricades",
         "PPE checked (gloves, arc-rated clothing, helmet, shoes)", "Rescue plan and first-aid ready")]),
@@ -787,7 +798,7 @@ entity("permits", "hse", "Permit to work", "Permits to work", [
              "cancel": {"label": "Cancel", "from": ["requested", "approved"], "to": "cancelled", "perm": "w"}},
     list=["code", "project_id", "ptype", "location", "valid_from", "valid_to", "status"])
 
-entity("authorised_persons", "hse", "Authorised person", "Authorised persons (HT work)", [
+entity("authorised_persons", "hse", "Authorised person", "Authorised persons (HT)", [
     R("user_id", "Staff member", "users"), R("worker_id", "Worker", "workers"), T("name", req=True),
     S("level", "Authorised for", [{"value": v, "label": v} for v in ("LT", "HT 11 kV", "HT 22 kV", "HT 33 kV", "EHV 110 kV")]),
     T("authorised_by"), DT("valid_until", req=True), FILE("certificate"),
@@ -795,10 +806,10 @@ entity("authorised_persons", "hse", "Authorised person", "Authorised persons (HT
 
 entity("toolbox_talks", "hse", "Toolbox talk", "Toolbox talks", [
     PROJECT(req=True), DT("date", req=True), T("topic", req=True), T("conducted_by"),
-    L("attendees", "Attendees", [T("name"), T("trade")]), N("count", "People", calc="count(attendees)", ro=True), FILES("photos"),
+    L("attendees", "Attendees", [T("name"), S("trade", "Trade", "trades")]), N("count", "People", calc="count(attendees)", ro=True), FILES("photos"),
 ], icon="megaphone", title="topic", sort="-date", project=True, list=["date", "project_id", "topic", "count"])
 
-entity("ppe_issues", "hse", "PPE issue", "PPE issued", [
+entity("ppe_issues", "hse", "Safety gear issue", "Safety gear (PPE)", [
     R("worker_id", "Worker", "workers", req=True), S("item", "PPE", [{"value": v, "label": l} for v, l in (("helmet", "Helmet"), ("shoes", "Safety shoes"),
       ("gloves_lt", "Electrical gloves (class 0)"), ("gloves_ht", "Electrical gloves (class 2+)"), ("arc_suit", "Arc-flash suit"), ("harness", "Full-body harness"),
       ("goggles", "Goggles / face shield"), ("reflective", "Reflective jacket"))]), N("qty", default=1), DT("date", req=True), PROJECT(),
@@ -812,11 +823,11 @@ entity("incidents", "hse", "Incident", "Incidents & near-misses", [
     status={"field": "status", "states": st(("reported", "Reported", "red"), ("investigating", "Investigating", "amber"), ("closed", "Closed", "green"))},
     list=["code", "occurred_at", "kind", "project_id", "lost_days", "status"])
 
-entity("hse_manhours", "hse", "Man-hours", "Man-hours", [
+entity("hse_manhours", "hse", "Man-hours entry", "Man-hours", [
     PROJECT(req=True), T("month", "Month (YYYY-MM)", req=True), N("man_hours", "Man-hours", req=True),
 ], icon="timer", title="month", list=["project_id", "month", "man_hours"])
 
-entity("trainings", "hse", "Training record", "Training records", [
+entity("trainings", "hse", "Training", "Trainings", [
     T("person", req=True), R("worker_id", "Worker", "workers"), R("user_id", "Staff", "users"),
     S("course", "Course", [{"value": v, "label": l} for v, l in (("electrical_safety", "Electrical safety"), ("first_aid", "First aid & CPR"), ("fire", "Fire safety"),
       ("height", "Work at height"), ("loto", "Lock-out / tag-out"), ("ht_operation", "HT switching operation"), ("induction", "Site induction"))]),
@@ -824,7 +835,7 @@ entity("trainings", "hse", "Training record", "Training records", [
 ], icon="graduation-cap", title="person", list=["person", "course", "date", "valid_until"])
 
 # =========================================================================== Service & AMC
-entity("installed_assets", "service", "Installed equipment", "Installed equipment", [
+entity("installed_assets", "service", "Client equipment", "Client equipment", [
     R("account_id", "Client", "accounts", req=True, child=True, filter=True), T("site"), R("project_id", "Project", "projects", child=True),
     S("kind", "Equipment", "asset_kinds", req=True, filter=True), T("make"), T("model"), T("serial_no", "Serial no.", search=True), T("rating", "Rating"),
     DT("installed_on"), DT("warranty_until"), R("amc_id", "AMC", "amc_contracts"), T("location", "Location at site"),
@@ -887,7 +898,7 @@ INV_LINE = [TA("description", req=True), T("hsn", "HSN / SAC"), N("qty", default
 entity("invoices", "finance", "Invoice", "Invoices", [
     S("itype", "Type", [{"value": v, "label": l} for v, l in (("tax_invoice", "Tax invoice"), ("proforma", "Proforma"), ("ra_bill", "RA bill invoice"),
       ("amc", "AMC invoice"), ("service", "Service invoice"))], default="tax_invoice", filter=True),
-    R("account_id", "Client", "accounts", req=True, filter=True, child=True), PROJECT(), R("ra_bill_id", "RA bill", "ra_bills"), R("amc_id", "AMC", "amc_contracts", child=True),
+    R("account_id", "Client", "accounts", req=True, filter=True, child=True), PROJECT(), R("ra_bill_id", "RA bill", "ra_bills", show={"itype": "ra_bill"}), R("amc_id", "AMC contract", "amc_contracts", child=True, show={"itype": "amc"}),
     DT("date", req=True), DT("due_date"), T("place_of_supply", default="Tamil Nadu (33)"), B("interstate", "Inter-state (IGST)"),
     L("lines", "Lines", INV_LINE),
     M("subtotal", calc="round(sum(lines.amount), 2)", ro=True), M("gst", "GST", calc="round(sum(lines.gst), 2)", ro=True),
@@ -906,7 +917,7 @@ entity("invoices", "finance", "Invoice", "Invoices", [
              "cancel": {"label": "Cancel", "from": ["issued", "draft"], "to": "cancelled", "perm": "a", "reason": True}},
     list=["code", "itype", "account_id", "date", "total", "balance", "due_date", "status"], portal={"client": "account_id"}, locked=["issued", "part_paid", "paid", "cancelled"])
 
-entity("receipts", "finance", "Receipt", "Receipts", [
+entity("receipts", "finance", "Receipt", "Money received", [
     R("account_id", "Client", "accounts", req=True, child=True, filter=True), DT("date", req=True), M("amount", "Amount received", req=True, pos=True),
     S("mode", "Mode", "pay_modes", default="neft"), T("reference", "UTR / cheque no."), R("bank_account_id", "Received into", "bank_accounts"),
     M("tds", "TDS deducted by client"),
@@ -920,9 +931,9 @@ entity("receipts", "finance", "Receipt", "Receipts", [
                        "confirm": "Clears this client's oldest open invoices with the part of this receipt that isn't matched yet."}},
     list=["code", "account_id", "date", "amount", "mode", "reference", "status"], portal={"client": "account_id"}, locked=["confirmed"])
 
-entity("vendor_payments", "finance", "Vendor payment", "Vendor payments", [
-    R("vendor_id", "Vendor", "vendors", req=True, child=True), R("vendor_bill_id", "Vendor bill", "vendor_bills", child=True),
-    R("sc_bill_id", "Subcontractor bill", "sc_bills", child=True), DT("date", req=True), M("amount", "Amount paid", req=True, pos=True),
+entity("vendor_payments", "finance", "Payment", "Payments", [
+    R("vendor_id", "Vendor", "vendors", req=True, child=True), R("vendor_bill_id", "Vendor bill", "vendor_bills", child=True, show={"sc_bill_id": [None]}),
+    R("sc_bill_id", "Subcontractor bill", "sc_bills", child=True, show={"vendor_bill_id": [None]}), DT("date", req=True), M("amount", "Amount paid", req=True, pos=True),
     M("tds", "TDS deducted now", help="Only if the bill itself has no TDS"),
     S("mode", "Mode", "pay_modes", default="neft"), T("reference", "UTR / cheque no."), R("bank_account_id", "Paid from", "bank_accounts"), TA("notes"),
 ], icon="banknote", number={"doc": "PAY"}, title="code", branch=True,
@@ -941,7 +952,7 @@ entity("expenses", "finance", "Expense", "Expenses", [
     approval={"amount": "amount"}, actions={"reimburse": {"label": "Mark paid", "from": ["approved"], "to": "reimbursed", "perm": "w", "ask": ["paid_from"]}},
     list=["code", "date", "category", "project_id", "employee_id", "amount", "status"])
 
-entity("bank_accounts", "finance", "Cash / bank account", "Cash & bank accounts", [
+entity("bank_accounts", "finance", "Bank or cash account", "Bank & cash accounts", [
     T("name", req=True), S("kind", "Kind", [{"value": v, "label": l} for v, l in (("bank", "Bank account"), ("cash", "Cash"), ("upi", "UPI"), ("petty_cash", "Site petty cash"))], default="bank"),
     T("bank"), T("account_last4", "Account no. (last 4)"), T("ifsc", "IFSC", fmt="ifsc"), T("upi_id", "UPI ID"), M("opening_balance", "Opening balance"),
     DT("opening_date"), PROJECT(), R("custodian_id", "Custodian", "users"), M("balance", ro=True), B("active", default=True),
@@ -959,20 +970,20 @@ entity("credit_notes", "finance", "Credit note", "Credit notes", [
 # =========================================================================== HR & payroll
 entity("employees", "hr", "Employee", "Employees", [
     T("name", req=True, search=True), R("user_id", "Login", "users"), T("designation"), S("department", "Department", "departments", filter=True),
-    PH(), EM(), DT("joined_on"), DT("left_on", "Left on"), S("employment", "Employment", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in ("permanent", "probation", "contract", "trainee")], default="permanent"),
+    PH(), EM(), DT("joined_on"), DT("left_on", "Left on"), S("employment", "Employment", words("permanent", "probation", "contract", "trainee"), default="permanent"),
     R("reports_to", "Reports to", "employees"), T("shift", default="General 9:30–18:30"), R("work_site", "Usual work site (project)", "projects"),
     M("monthly_ctc", "Monthly salary (gross)", hide="salary"), M("basic", "Basic + DA", hide="salary", help="Left blank, half of the salary is taken for PF"),
     M("hra", "HRA", hide="salary"), M("allowances", "Other allowances", hide="salary"),
     B("pf", "PF applicable"), B("esi", "ESI applicable"), B("disabled", "Person with disability (ESI limit ₹25,000)", hide="salary"), B("pt", "Professional tax"),
     M("monthly_tds", "Income tax (TDS) per month", hide="salary"),
     T("bank_account", "Salary account no.", hide="salary"), T("ifsc", "IFSC", hide="salary", fmt="ifsc"),
-    MS("skills", "Skills", [{"value": v, "label": v.upper() if len(v) <= 3 else v.replace("_", " ").capitalize()} for v in ("lt", "ht", "substation", "testing", "autocad", "estimation", "liaison", "solar", "plc", "safety")]),
+    MS("skills", "Skills", words("lt", "ht", "substation", "testing", "autocad", "estimation", "liaison", "solar", "plc", "safety")),
     T("licence_no", "Licence (wireman / supervisor)"), DT("licence_valid_until"), FILES("documents"),
 ], icon="id-card", number={"prefix": "EMP", "kind": "plain"}, branch=True, order=[("joined_on", "left_on")],
     status={"field": "status", "states": st(("active", "Active", "green"), ("notice", "On notice", "amber"), ("left", "Left", "gray"))},
     list=["code", "name", "designation", "department", "phone", "joined_on", "status"])
 
-entity("attendance", "hr", "Attendance", "Attendance", [
+entity("attendance", "hr", "Attendance entry", "Attendance", [
     R("employee_id", "Employee", "employees", req=True, child=True), DT("date", req=True), DTM("check_in"), DTM("check_out"),
     GEO("in_gps", "Check-in location"), GEO("out_gps", "Check-out location"), R("project_id", "At site", "projects"), R("branch_id_at", "At office", "branches"),
     N("distance_m", "Distance from site", "m", ro=True), S("flag", "Flag", [{"value": v, "label": l} for v, l in (("", "—"), ("outside", "Outside the site area"),
@@ -982,7 +993,7 @@ entity("attendance", "hr", "Attendance", "Attendance", [
 # hours are set by the server from the timestamps (the formula language works in whole days)
 E["attendance"]["fields"] = [f for f in E["attendance"]["fields"] if f["k"] != "hours"] + [N("hours", ro=True)]
 
-entity("leaves", "hr", "Leave", "Leave", [
+entity("leaves", "hr", "Leave request", "Leave", [
     R("employee_id", "Employee", "employees", req=True, child=True), S("ltype", "Type", [{"value": v, "label": l} for v, l in (("casual", "Casual"), ("sick", "Sick"),
       ("earned", "Earned"), ("comp_off", "Comp-off"), ("unpaid", "Unpaid"))], default="casual"),
     DT("from_date", req=True), DT("to_date", req=True), N("days", calc="days(to_date, from_date) + 1", ro=True), TA("reason"),
@@ -994,7 +1005,7 @@ entity("payroll_runs", "hr", "Payroll", "Payroll", [
     L("lines", "Payslips", [R("employee_id", "Employee", "employees"), N("days_paid", "Days paid"), N("attendance_days", "Days present", ro=True), M("gross", hide="salary"), M("pf", "PF", hide="salary"),
       M("esi", "ESI", hide="salary"), M("pt", "PT", hide="salary"), M("tds", "TDS", hide="salary"), M("advance", "Advance recovery", hide="salary"),
       M("employer", "Our PF & ESI", hide="salary"),
-      M("net", calc="round(gross - pf - esi - pt - tds - advance, 2)", ro=True, hide="salary")], hide="salary"),
+      M("net", calc="round(gross - pf - esi - pt - tds - advance, 2)", ro=True, hide="salary")], hide="salary", help="Change the days paid and save: the salary and the cuts of that person are worked out again"),
     M("gross_total", calc="round(sum(lines.gross), 2)", ro=True, hide="salary"), M("employer_total", "Our PF & ESI", calc="round(sum(lines.employer), 2)", ro=True, hide="salary"),
     M("net_total", "Net to pay", calc="round(sum(lines.net), 2)", ro=True, hide="salary"),
     R("paid_from", "Paid from", "bank_accounts"), DT("paid_on", "Paid on", ro=True),
@@ -1018,21 +1029,20 @@ entity("job_applications", "hr", "Job application", "Job applications", [
 
 # =========================================================================== Documents & compliance
 entity("documents", "documents", "Document", "Documents", [
-    T("name", req=True, search=True), S("category", "Category", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in (
-        "drawing", "approval", "test_certificate", "warranty", "manual", "contract", "correspondence", "photo", "other")]),
+    T("name", req=True, search=True), S("category", "Category", words("drawing", "approval", "test_certificate", "warranty", "manual", "contract", "correspondence", "photo", "other")),
     R("project_id", "Project", "projects", child=True), R("account_id", "Client", "accounts", child=True), FILE("file", req=True), T("version", default="1"),
     DT("valid_until"), B("share_with_client", "Show in client portal"), TA("notes"),
 ], icon="file", list=["name", "category", "project_id", "account_id", "version", "share_with_client", "created_at"],
     portal={"client": "account_id_or_project"})
 
-entity("compliance_items", "compliance", "Compliance item", "Compliance register", [
+entity("compliance_items", "compliance", "Licence or filing", "Licences & filings", [
     T("name", req=True), S("category", "Category", [{"value": v, "label": l} for v, l in (("licence", "Licence"), ("tax", "Tax / statutory"), ("insurance", "Insurance"),
       ("vehicle", "Vehicle"), ("iso", "ISO / audit"), ("other", "Other"))]),
     T("authority"), T("number", "Number / policy no."), DT("valid_from"), DT("valid_until", req=True), N("remind_days", "Remind before", "days", default=30),
     R("owner_id", "Responsible", "users"), FILE("file"), TA("notes"),
 ], icon="scale", order=[("valid_from", "valid_until")], list=["name", "category", "number", "valid_until", "owner_id"])
 
-entity("templates", "documents", "Template", "Templates", [
+entity("templates", "documents", "Letter template", "Letter templates", [
     T("name", req=True), S("kind", "Kind", [{"value": v, "label": l} for v, l in (("terms", "Proposal terms"), ("letter", "Letter"), ("checklist", "Checklist"), ("test_format", "Test format"))]),
     MD("body", req=True),
 ], icon="file-cog", list=["name", "kind", "updated_at"])
@@ -1075,7 +1085,7 @@ entity("gallery", "cms", "Gallery item", "Gallery", [
     DT("taken_on"), N("order", default=10), B("published", default=True),
 ], icon="images", title="title", sort="order", list=["title", "category", "project_id", "taken_on", "published"], **PUB)
 
-entity("insights", "cms", "Insights post", "Insights", [
+entity("insights", "cms", "Article", "Articles", [
     T("title", req=True), T("slug", req=True), TA("excerpt"), MD("body"), FILE("cover"), MS("tags", "Tags", "services"), T("author"),
     DTM("publish_at", "Publish at"), T("seo_title", "SEO title"), TA("seo_description", "SEO description"),
 ], icon="newspaper", title="title", sort="-publish_at",
@@ -1083,7 +1093,7 @@ entity("insights", "cms", "Insights post", "Insights", [
     list=["title", "author", "publish_at", "status"], **PUB)
 
 entity("faqs", "cms", "FAQ", "FAQs", [
-    T("question", req=True), TA("answer", req=True), S("category", "Topic", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in ("general", "ht_connection", "lt_connection", "approvals", "amc", "solar", "safety", "billing")]),
+    T("question", req=True), TA("answer", req=True), S("category", "Topic", words("general", "ht_connection", "lt_connection", "approvals", "amc", "solar", "safety", "billing")),
     N("order", default=10), B("published", default=True),
 ], icon="circle-help", title="question", sort="order", list=["question", "category", "published"], **PUB)
 
@@ -1130,9 +1140,107 @@ def _finish():
 
 _finish()
 
+# What a new form asks first, in this order; everything else waits under "More details". Record types with few fields show them all.
+QUICK = {
+    "accounts": ["name", "type", "phone", "town", "gstin", "owner_id"],
+    "contacts": ["name", "account_id", "designation", "phone", "email"],
+    "leads": ["name", "phone", "company", "service", "load_kva", "town", "message", "source", "owner_id"],
+    "activities": ["kind", "subject", "lead_id", "account_id", "due_at", "notes", "done"],
+    "surveys": ["lead_id", "account_id", "survey_type", "scheduled_at", "engineer_id", "address"],
+    "partners": ["name", "type", "phone", "town", "commission_pct"],
+    "items": ["name", "category", "group", "unit", "make", "std_rate", "cost_rate", "gst_rate"],
+    "boqs": ["lead_id", "account_id", "title", "lines", "discount_pct"],
+    "proposals": ["boq_id", "title", "account_id", "scope", "payment_terms", "validity_days"],
+    "tenders": ["title", "authority", "portal", "tender_no", "due_on", "value_estimate", "emd_amount", "owner_id"],
+    "bank_guarantees": ["kind", "bank", "bg_no", "amount", "valid_until", "claim_until", "beneficiary", "project_id"],
+    "projects": ["name", "account_id", "service", "contract_value", "wo_no", "wo_date", "start_date", "end_date", "manager_id", "team_ids", "town"],
+    "milestones": ["project_id", "name", "weight_pct", "planned_start", "planned_end", "percent"],
+    "dprs": ["project_id", "date", "work_done", "manpower", "photos", "hindrances"],
+    "drawings": ["project_id", "number", "title", "dtype", "revision", "file"],
+    "mb_entries": ["project_id", "date", "description", "nos", "length", "unit", "rate"],
+    "ra_bills": ["project_id", "period_from", "period_to", "lines"],
+    "snags": ["project_id", "description", "location", "photo", "assigned_to", "due_on"],
+    "test_reports": ["test_type", "equipment", "project_id", "instrument_id", "date", "readings", "result"],
+    "instruments": ["name", "itype", "serial_no", "calibration_due", "issued_to"],
+    "liaisons": ["kind", "project_id", "authority", "application_no", "next_follow_up", "officer_name", "officer_phone"],
+    "vendors": ["name", "vtype", "phone", "town", "gstin", "pan", "payment_terms_days"],
+    "purchase_orders": ["pr_id", "vendor_id", "project_id", "store_id", "date", "delivery_by", "lines"],
+    "grns": ["po_id", "vendor_id", "store_id", "date", "dc_no", "lines", "photos"],
+    "vendor_bills": ["po_id", "vendor_id", "bill_no", "bill_date", "lines", "tds_pct", "file"],
+    "cable_drums": ["drum_no", "item_id", "initial_length", "store_id"],
+    "serial_items": ["serial_no", "item_id", "make", "store_id", "warranty_until"],
+    "tools": ["name", "tcat", "store_id", "issued_to", "project_id", "expected_return"],
+    "vehicles": ["reg_no", "vtype", "make_model", "insurance_until", "fitness_until", "puc_until", "driver_name"],
+    "trips": ["vehicle_id", "date", "from_place", "to_place", "odo_start", "odo_end"],
+    "hires": ["equipment", "vendor_id", "project_id", "from_date", "to_date", "unit", "qty", "rate"],
+    "work_orders": ["vendor_id", "project_id", "scope", "lines", "start", "end"],
+    "sc_bills": ["work_order_id", "vendor_id", "period_to", "lines"],
+    "workers": ["name", "trade", "phone", "contractor_id", "daily_wage"],
+    "labour_attendance": ["project_id", "date", "worker_id", "present", "ot_hours"],
+    "permits": ["project_id", "ptype", "location", "description", "authorised_person_id", "valid_from", "valid_to", "precautions"],
+    "incidents": ["occurred_at", "kind", "project_id", "description", "person"],
+    "installed_assets": ["account_id", "kind", "make", "rating", "serial_no", "installed_on", "warranty_until"],
+    "amc_contracts": ["account_id", "title", "asset_ids", "visits_per_year", "price", "billing", "start", "end"],
+    "pm_jobs": ["account_id", "scheduled_on", "technician_id", "checklist"],
+    "tickets": ["title", "account_id", "asset_id", "priority", "contact_name", "contact_phone", "assigned_to"],
+    "invoices": ["itype", "ra_bill_id", "amc_id", "account_id", "project_id", "date", "lines"],
+    "receipts": ["account_id", "amount", "date", "mode", "reference", "bank_account_id", "tds"],
+    "vendor_payments": ["vendor_bill_id", "sc_bill_id", "vendor_id", "amount", "date", "mode", "bank_account_id"],
+    "expenses": ["category", "amount", "description", "date", "project_id", "bill"],
+    "bank_accounts": ["name", "kind", "bank", "account_last4", "opening_balance", "opening_date"],
+    "employees": ["name", "designation", "department", "phone", "joined_on", "monthly_ctc", "user_id"],
+    "attendance": ["employee_id", "date", "check_in", "check_out"],
+    "job_applications": ["name", "job_id", "phone", "experience_years", "cv"],
+    "documents": ["name", "category", "file", "project_id", "account_id", "share_with_client"],
+    "compliance_items": ["name", "category", "number", "valid_until", "owner_id", "file"],
+    "rfqs": ["pr_id", "project_id", "lines", "vendor_ids", "due_on"],
+}
+
+
+# What a row of a list (and the top of a record) is called, where a number or a date alone says little: the first of these
+# boxes that is filled in. The number or date shows under it.
+HEAD = {
+    "surveys": ["lead_id", "account_id"], "dprs": ["project_id"], "ra_bills": ["project_id"], "handovers": ["project_id"], "inspections": ["project_id"], "ncrs": ["description"],
+    "test_reports": ["equipment"], "liaisons": ["project_id", "account_id"], "purchase_requests": ["project_id", "store_id"], "rfqs": ["project_id"], "purchase_orders": ["vendor_id"], "grns": ["vendor_id"],
+    "vendor_bills": ["vendor_id"], "stock_moves": ["item_id"], "material_moves": ["project_id", "to_store_id", "from_store_id"], "trips": ["vehicle_id"], "work_orders": ["vendor_id"], "sc_bills": ["vendor_id"],
+    "labour_attendance": ["worker_id"], "permits": ["project_id"], "ppe_issues": ["worker_id"], "incidents": ["project_id"], "hse_manhours": ["project_id"], "installed_assets": ["account_id"],
+    "pm_jobs": ["account_id"], "invoices": ["account_id"], "receipts": ["account_id"], "vendor_payments": ["vendor_id"], "transfers": ["from_account"], "credit_notes": ["account_id"], "attendance": ["employee_id"],
+}
+# The few columns a list shows on the screen, besides the name and the status. Downloads keep every column of "list".
+SHOW = {
+    "accounts": ["type", "town", "phone", "owner_id"], "contacts": ["account_id", "designation", "phone", "email"], "leads": ["company", "service", "town", "owner_id"],
+    "activities": ["kind", "lead_id", "account_id", "due_at"], "surveys": ["survey_type", "scheduled_at", "engineer_id"], "items": ["group", "make", "std_rate", "cost_rate"], "boqs": ["account_id", "total", "margin_pct", "created_at"],
+    "proposals": ["account_id", "total", "valid_until"], "tenders": ["authority", "due_on", "value_estimate"], "bank_guarantees": ["kind", "bank", "amount", "valid_until"], "projects": ["account_id", "percent_complete", "contract_value"],
+    "milestones": ["project_id", "planned_end", "percent"], "dprs": ["manpower_total", "created_by"], "hindrances": ["project_id", "cause", "raised_on", "impact_days"], "rfis": ["project_id", "to", "due_on"], "drawings": ["title", "project_id", "revision"],
+    "mb_entries": ["project_id", "date", "qty", "amount"], "ra_bills": ["period_to", "gross", "net"], "variations": ["project_id", "amount"], "snags": ["project_id", "location", "assigned_to", "priority"], "handovers": ["client_rep", "signed"],
+    "inspections": ["itype", "date", "result"], "ncrs": ["project_id", "severity", "due_on"], "instruments": ["serial_no", "calibration_due", "issued_to"], "test_reports": ["test_type", "project_id", "date", "result"], "liaisons": ["kind", "authority", "next_follow_up"],
+    "vendors": ["vtype", "town", "phone", "rating"], "purchase_requests": ["required_by", "created_by"], "vendor_quotes": ["rfq_id", "total", "valid_until"], "purchase_orders": ["project_id", "date", "total"], "grns": ["po_id", "store_id", "date"],
+    "vendor_bills": ["bill_no", "bill_date", "total", "balance"], "rate_contracts": ["vendor_id", "rate", "valid_to"], "vendor_registrations": ["trade", "town", "phone", "created_at"], "stores": ["stype", "project_id", "keeper_id"],
+    "stock_moves": ["kind", "qty", "store_id", "date"], "material_moves": ["mtype", "from_store_id", "date"], "cable_drums": ["item_id", "remaining_length", "store_id", "project_id"], "serial_items": ["item_id", "store_id", "project_id", "warranty_until"],
+    "tools": ["issued_to", "project_id", "expected_return"], "vehicles": ["vtype", "insurance_until", "fitness_until", "puc_until"], "trips": ["from_place", "to_place", "km"], "hires": ["vendor_id", "project_id", "from_date", "amount"], "work_orders": ["project_id", "total"],
+    "sc_bills": ["work_order_id", "period_to", "net"], "workers": ["trade", "contractor_id", "permit_valid_until", "medical_fit_until"], "labour_attendance": ["project_id", "present"], "permits": ["ptype", "location", "valid_to"], "toolbox_talks": ["project_id", "date", "count"],
+    "ppe_issues": ["item", "qty", "date"], "incidents": ["kind", "occurred_at", "lost_days"], "hse_manhours": ["month", "man_hours"], "installed_assets": ["kind", "make", "rating", "next_service_on"], "amc_contracts": ["account_id", "price", "end"],
+    "pm_jobs": ["scheduled_on", "technician_id"], "tickets": ["account_id", "priority", "assigned_to", "restore_by"], "invoices": ["date", "total", "balance", "due_date"], "receipts": ["date", "amount", "mode"], "vendor_payments": ["date", "amount", "mode"],
+    "expenses": ["category", "project_id", "date", "amount"], "bank_accounts": ["kind", "bank", "balance"], "transfers": ["to_account", "date", "amount"], "credit_notes": ["invoice_id", "date", "amount"], "employees": ["designation", "department", "phone", "joined_on"],
+    "attendance": ["check_in", "check_out", "flag"], "job_applications": ["job_id", "phone", "experience_years", "created_at"], "documents": ["category", "project_id", "created_at"], "tasks": ["assigned_to", "project_id", "due_on", "priority"],
+    "services": ["published"], "industries": ["published"], "town_pages": ["published"], "testimonials": ["company", "published"], "approvals": ["requested_by", "amount", "created_at"],
+}
+for _k, _v in HEAD.items():
+    E[_k]["head"] = _v
+for _k, _v in SHOW.items():
+    E[_k]["show"] = _v
+for _e in E.values():  # a name in these lists that isn't a box of the record is a slip of the pen
+    _have = {f["k"] for f in _e["fields"]} | {"code", "created_at", "created_by", "status"}
+    assert set((_e.get("quick") or []) + (_e.get("head") or []) + (_e.get("show") or [])) <= _have, _e["key"]
+
+
 NAV_ORDER = ["Home", "Sales", "Estimation", "Tenders", "Projects", "Liaison", "Quality & testing", "Procurement", "Stores",
              "Tools & vehicles", "Subcontractors & labour", "Safety", "Service & AMC", "Finance", "HR & payroll", "Documents",
              "Website", "Settings"]
+
+
+for _k, _v in QUICK.items():
+    E[_k]["quick"] = _v
 
 
 def field(entity_key, k):

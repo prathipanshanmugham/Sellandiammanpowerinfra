@@ -828,3 +828,14 @@ def test_scheduler_marks_what_time_has_passed(boss, db, run):
     assert get(boss, "attendance", att["id"])["flag"] == "no_checkout"
     back = get(boss, "leads", ld["id"])
     assert back["stage"] == "contacted" and back["probability"] == 10
+
+
+def test_the_apps_own_marks_stay_out_of_the_careers_list(boss, run, db):
+    import migrate
+    import scheduler
+    before = ok(boss.get("/e/jobs"))["total"]
+    run(db.jobs.insert_one({"_id": "expiry:2026-10-01", "at": "2026-10-01T03:00:00+00:00"}))  # where older versions kept them
+    run(migrate.migrate())
+    assert run(scheduler.ran_today("a test job")) is False and run(scheduler.ran_today("a test job")) is True
+    assert ok(boss.get("/e/jobs"))["total"] == before
+    assert run(db.run_marks.find_one({"_id": "expiry:2026-10-01"}))

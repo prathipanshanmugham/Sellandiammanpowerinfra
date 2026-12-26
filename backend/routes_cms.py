@@ -1,6 +1,5 @@
 """Website editor (site texts, sections, announcement bar, numbers) with draft / publish and the last 15 versions,
 plus company settings: approval limits, numbering, calculator constants, SLA targets, integrations and payroll switches."""
-import copy
 from fastapi import APIRouter, Depends, HTTPException
 
 import statutory as ST

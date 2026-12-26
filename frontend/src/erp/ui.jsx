@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inr, num, pct } from "@/lib/format";
-import { Icon } from "@/components/ui/icons";
 
 export function usePageTitle(title, enabled = true) {
   useEffect(() => {
@@ -11,16 +10,13 @@ export function usePageTitle(title, enabled = true) {
   }, [title, enabled]);
 }
 
-export function PageHead({ title, sub, icon, actions, back, children, className }) {
+export function PageHead({ title, sub, actions, back, children, className }) {
   return (
-    <div className={cn("mb-5 flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="min-w-0">
-        {back && <Link to={back[0]} className="tap mb-1 text-sm text-muted hover:text-fg">{back[1]}</Link>}
-        <h1 className="flex items-center gap-2.5 font-display text-[22px] font-semibold leading-tight md:text-[26px]">
-          {icon && <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-ink text-signal-bright sm:flex"><Icon name={icon} className="h-4 w-4" /></span>}
-          <span className="min-w-0 break-words">{title}</span>
-        </h1>
-        {sub && <p className="mt-1 max-w-2xl text-sm text-muted [overflow-wrap:anywhere]">{sub}</p>}
+    <div className={cn("mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3", className)}>
+      <div className="min-w-0 flex-[1_1_300px]">
+        {back && <Link to={back[0]} className="tap mb-1 text-[14.5px] text-muted hover:text-fg">{back[1]}</Link>}
+        <h1 className="font-display text-[24px] font-semibold leading-tight [overflow-wrap:anywhere] md:text-[28px]">{title}</h1>
+        {sub && <p className="mt-1 max-w-2xl text-[15px] text-muted [overflow-wrap:anywhere]">{sub}</p>}
         {children}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -38,18 +34,18 @@ export function fmtBy(fmt, v) {
   return typeof v === "number" ? num(v) : String(v);
 }
 
-export function Kpi({ label, value, fmt, sub, link, change, good = "up", tone, className }) {
-  const up = change > 0;
+export function Kpi({ label, value, fmt, sub, link, change, points, good = "up", tone, className }) {
+  const up = change > 0; // points: the change is in percentage points, not per cent
   const better = change === 0 || change === null || change === undefined ? null : (good === "up" ? up : !up);
   const body = (
-    <div className={cn("h-full rounded-xl border border-edge bg-surface p-4 shadow-card", link && "transition-colors hover:border-fg/25", className)}>
+    <div className={cn("h-full rounded-xl border border-edge bg-surface p-4", link && "transition-colors hover:border-fg/25", className)}>
       <p className="text-[14px] text-muted">{label}</p>
       <p className={cn("mt-1.5 font-display text-[26px] font-semibold leading-none tabular tracking-tight", tone === "bad" && "text-bad", tone === "good" && "text-good", tone === "warn" && "text-warn")}>{fmtBy(fmt, value)}</p>
       {(sub || change !== undefined) && (
         <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
           {change !== undefined && change !== null && (
             <span className={cn("inline-flex items-center gap-0.5 font-medium", better === true && "text-good", better === false && "text-bad")}>
-              {change > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : change < 0 ? <TrendingDown className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}{pct(Math.abs(change), 0)}
+              {change > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : change < 0 ? <TrendingDown className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}{points ? `${num(Math.abs(change))} points` : Math.abs(change) > 300 ? "" : pct(Math.abs(change), 0) /* from next to nothing: a percentage says nothing */}
             </span>
           )}
           {sub}
@@ -60,9 +56,9 @@ export function Kpi({ label, value, fmt, sub, link, change, good = "up", tone, c
   return link ? <Link to={link} className="block">{body}</Link> : body;
 }
 
-export function Panel({ title, sub, actions, children, className, bodyClass, id }) {
+export function Panel({ title, sub, actions, children, className, bodyClass, id, tour }) {
   return (
-    <section id={id} className={cn("rounded-xl border border-edge bg-surface shadow-card", className)}>
+    <section id={id} data-tour={tour} className={cn("overflow-hidden rounded-xl border border-edge bg-surface", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-4 py-3">
           <div className="min-w-0"><h2 className="font-sans text-[16px] font-semibold tracking-normal">{title}</h2>{sub && <p className="text-xs text-muted">{sub}</p>}</div>
@@ -103,6 +99,17 @@ export const Money = ({ v, compact, className }) => <span className={cn("tabular
 export function Bar({ value, max, tone = "ink", className }) {
   const w = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return <div className={cn("h-2 w-full rounded-full bg-fg/[.07]", className)}><div className={cn("h-full rounded-full", tone === "signal" ? "bg-signal" : tone === "amber" ? "bg-amber" : tone === "good" ? "bg-good" : tone === "bad" ? "bg-bad" : tone === "cable" ? "bg-cable" : "bg-ink")} style={{ width: `${w}%` }} /></div>;
+}
+
+// Work done as a bar, with a mark where the plan says it should be today
+export function PlanBar({ done, plan, behind }) {
+  const c = (v) => `${Math.max(0, Math.min(100, v))}%`;
+  return (
+    <span className="relative block h-2 rounded-full bg-fg/[.09]">
+      <span className={cn("absolute inset-y-0 left-0 rounded-full", behind ? "bg-bad" : "bg-good")} style={{ width: c(done) }} />
+      {plan !== null && plan !== undefined && <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 rounded bg-fg" style={{ left: c(plan) }} title={`Plan: ${Math.round(plan)}%`} />}
+    </span>
+  );
 }
 
 export const RISK = { green: ["green", "On track"], amber: ["amber", "Watch"], red: ["red", "At risk"] };

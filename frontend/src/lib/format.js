@@ -7,12 +7,9 @@ export const num = (v, d) => (v === null || v === undefined || v === "" ? "—" 
 export function inr(v, opts = {}) {
   if (v === null || v === undefined || v === "") return "—";
   const n = Number(v);
-  if (opts.compact) {
-    const a = Math.abs(n);
-    if (a >= 1e7) return `₹${(n / 1e7).toFixed(2).replace(/\.?0+$/, "")} Cr`;
-    if (a >= 1e5) return `₹${(n / 1e5).toFixed(2).replace(/\.?0+$/, "")} L`;
-  }
-  return `₹${opts.paise ? n2.format(n) : n0.format(Math.round(n))}`;
+  const a = Math.abs(n);
+  const text = opts.compact && a >= 1e7 ? `${(a / 1e7).toFixed(2).replace(/\.?0+$/, "")} Cr` : opts.compact && a >= 1e5 ? `${(a / 1e5).toFixed(2).replace(/\.?0+$/, "")} L` : opts.paise ? n2.format(a) : n0.format(Math.round(a));
+  return `${n < 0 && !/^[0.]+$/.test(text) ? "−" : ""}₹${text}`;
 }
 export const pct = (v, d = 1) => (v === null || v === undefined || v === "" ? "—" : `${Number(v).toFixed(d).replace(/\.0+$/, "")}%`);
 
@@ -38,7 +35,8 @@ export function ago(s) {
   const sec = (Date.now() - d.getTime()) / 1000;
   const fut = sec < 0;
   const a = Math.abs(sec);
-  const t = a < 60 ? "just now" : a < 3600 ? `${Math.round(a / 60)} min` : a < 86400 ? `${Math.round(a / 3600)} h` : `${Math.round(a / 86400)} d`;
+  const many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const t = a < 60 ? "just now" : a < 3570 ? many(Math.round(a / 60), "minute") : a < 84600 ? many(Math.round(a / 3600), "hour") : many(Math.round(a / 86400), "day");
   if (t === "just now") return t;
   return fut ? `in ${t}` : `${t} ago`;
 }

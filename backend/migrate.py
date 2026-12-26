@@ -1,4 +1,4 @@
-"""One-time fixes to records saved by an older version. Each step runs once (marked in db.jobs) and is safe to run again.
+"""One-time fixes to records saved by an older version. Each step runs once (marked in db.run_marks) and is safe to run again.
 
 2026-12: the money rules changed (credit notes reduce an invoice, a receipt remembers what is still an advance, TDS counts once,
 won and lost leads keep their date), so older records get the values the new rules need. No amount that a person typed changes."""
@@ -82,13 +82,21 @@ async def sent_proposals():
 STEPS = [("2026-12-credit-notes", credit_notes), ("2026-12-receipts", receipts), ("2026-12-paid-bills", paid_bills), ("2026-12-leads", leads), ("2026-12-sent-proposals", sent_proposals)]
 
 
+async def move_marks():
+    """"This has run" marks used to be kept in `jobs`, which is the Careers list too: there they showed as empty rows."""
+    for m in await db.jobs.find({"id": {"$exists": False}}).to_list(100000):
+        await db.run_marks.update_one({"_id": m["_id"]}, {"$set": {"at": m.get("at")}}, upsert=True)
+        await db.jobs.delete_one({"_id": m["_id"]})
+
+
 async def migrate():
+    await move_marks()
     for name, step in STEPS:
         key = f"migration:{name}"
-        if await db.jobs.find_one({"_id": key}):
+        if await db.run_marks.find_one({"_id": key}):
             continue
         try:
             await step()
-            await db.jobs.insert_one({"_id": key, "at": now_iso()})
+            await db.run_marks.insert_one({"_id": key, "at": now_iso()})
         except Exception:  # the app still starts; the step is tried again next time
             log.exception("Migration step %s failed", name)

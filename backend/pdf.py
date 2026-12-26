@@ -1,4 +1,5 @@
-"""Letterhead PDFs (reportlab): logo, company details, page numbers, Indian digit grouping.
+"""Letterhead PDFs (reportlab): logo, company details, page numbers, Indian digit grouping, dates in words, and table
+columns wide enough for what is in them.
 
     doc = Letterhead(title="Tax invoice", settings=s)
     doc.meta([("Invoice no.", "SPI/ERD/INV/26-27/0001"), ...])
@@ -8,7 +9,7 @@
 """
 import io
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -71,18 +72,60 @@ def rs(x, d=2):
     return "Rs. " + ind(x, d) if x not in (None, "") else ""
 
 
+def plain(v, d=3):
+    """12000.0 → 12,000 and 0.85 → 0.85; anything that is not a number as it is. Small values keep 4 figures."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return str(v)
+    if v and abs(v) < 1 and d >= 3:
+        return f"{v:.4g}" if abs(v) >= 1e-4 else f"{v:.2e}"
+    s = ind(v, d)
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+# a stored date or time anywhere in a text, but not inside a number such as INV/2026-12-26
+_WHEN = re.compile(r"(?<![\w/\-])(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?(?![\w/\-])")
+
+
+def when(v):
+    """2026-12-26 → 26 Dec 2026, and 2026-12-26T03:35:00+00:00 → 26 Dec 2026, 9:05 am (Indian time)."""
+    def say(m):
+        try:
+            if not m.group(2):
+                x = date.fromisoformat(m.group(1))
+                return f"{x.day}\xa0{x:%b}\xa0{x:%Y}"  # hard spaces: a date stays on one line
+            t = datetime.fromisoformat(m.group(0).replace("Z", "+00:00"))
+            t = t.astimezone(IST) if t.tzinfo else t
+            return f"{t.day}\xa0{t:%b}\xa0{t:%Y}, {t.hour % 12 or 12}:{t:%M}\xa0{'am' if t.hour < 12 else 'pm'}"
+        except ValueError:
+            return m.group(0)
+    return _WHEN.sub(say, v)
+
+
 # The PDFs use the built-in (not embedded) fonts, which have no superscript or subscript digits apart from ² and ³, and
 # even those depend on the viewer's substitute font. So "mm²", "10⁻⁵" and "CO₂" are drawn as raised / lowered ordinary
 # digits, which every viewer shows.
 _SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 _SUB = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_RS = re.compile(r"₹\s*(?=[\d(\-−])")  # these fonts have no rupee sign either: ₹1,200 → Rs. 1,200, ₹/kWh → Rs./kWh
 _SUP_RUN = re.compile("[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+")
 _SUB_RUN = re.compile("[₀₁₂₃₄₅₆₇₈₉]+")
 
 
+def said(v):
+    """A value the way it is printed: numbers grouped, dates in words, Rs. for the rupee sign."""
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "Yes" if v else "No"
+    if isinstance(v, (int, float)):
+        return plain(v)
+    return _RS.sub("Rs. ", when(str(v))).replace("₹", "Rs.")
+
+
 def markup(text):
     """Escaped text for a Paragraph, with line breaks, superscripts and subscripts as markup the PDF fonts can draw."""
-    t = escape(str(text if text is not None else "")).replace("\n", "<br/>")
+    t = escape(said(text)).replace("\n", "<br/>")
     t = _SUP_RUN.sub(lambda m: f"<super>{m.group(0).translate(_SUP)}</super>", t)
     return _SUB_RUN.sub(lambda m: f"<sub>{m.group(0).translate(_SUB)}</sub>", t)
 
@@ -240,15 +283,46 @@ class Letterhead:
         self.flow.append(t)
         self.flow.append(Spacer(1, 4 * mm))
 
-    def table(self, headers, rows, widths=None, align=None, repeat=1, zebra=True, font_small=False):
+    @staticmethod
+    def _sizes(headers, rows):
+        """For each column: the widest thing that must not be broken (a word, a number), and the width of its longest text."""
+        need, want = [0.0] * len(headers), [0.0] * len(headers)
+        for n, row in enumerate([headers] + list(rows)[:400]):
+            font, size = ("Helvetica-Bold", 7.8) if n == 0 else ("Helvetica", 8.2)
+            for i, v in enumerate(row):
+                if hasattr(v, "wrap"):
+                    continue
+                text = said(v)
+                for word in re.split(r"[ \n]+", text):
+                    need[i] = max(need[i], min(stringWidth(word, font, size), 46 * mm))
+                want[i] = max(want[i], min(stringWidth(text, font, size), 110 * mm))
+        return [x + 13 for x in need], [x + 13 for x in want]  # 6 pt of padding on each side, and a little air
+
+    def fit(self, headers, rows):
+        """Turns the page on its side when the table can't be read on an upright one. Call it before anything is added."""
         w = self.pagesize[0] - 30 * mm
+        need, want = self._sizes(headers, rows)
+        if self.pagesize[0] < self.pagesize[1] and (sum(need) > w or (len(headers) > 8 and sum(min(x, 34 * mm) for x in want) > w)):
+            self.pagesize = landscape(A4)
+
+    def _widths(self, headers, rows, given):
+        w = self.pagesize[0] - 30 * mm
+        need, want = self._sizes(headers, rows)
+        if sum(need) >= w:
+            return [x * w / sum(need) for x in need]
+        start = [x * w / sum(given) for x in given] if given else want
+        if not given and sum(want) <= w:  # everything fits on one line: the spare room goes to the longest texts
+            spare = w - sum(want)
+            return [x + spare * x / sum(want) for x in want]
+        # nobody gets less than it needs; the rest is shared by how much more each would like
+        more = [max(0.0, a - b) for a, b in zip(start, need)]
+        spare = w - sum(need)
+        return [b + (spare * m / sum(more) if sum(more) else spare / len(need)) for b, m in zip(need, more)]
+
+    def table(self, headers, rows, widths=None, align=None, repeat=1, zebra=True):
         n = len(headers)
         align = align or ["L"] * n
-        if widths is None:
-            widths = [w / n] * n
-        else:
-            tot = sum(widths)
-            widths = [x * w / tot for x in widths]
+        widths = self._widths(headers, rows, widths)
         data = [[P(hd, "headr" if align[i] == "R" else "head") for i, hd in enumerate(headers)]]
         for r in rows:
             data.append([P(v, "cellr" if align[i] == "R" else "cell") if not hasattr(v, "wrap") else v for i, v in enumerate(r)])

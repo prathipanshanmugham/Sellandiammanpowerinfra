@@ -17,6 +17,7 @@ from fastapi import HTTPException
 import registry as REG
 from catalog import OPTIONS
 from expr import evaluate
+from pdf import ind
 from core import (db, now, now_iso, new_id, today_ist, money, normalize_phone, normalize_email, audit, branch_filter,
                   in_branch, home_branch, my_project_ids, project_scoped, own_field, doc_number, gst_number, simple_code, notify,
                   notify_roles, get_settings, allowed_branches, SERVER_TIMES, ist_range, REQ_BRANCH)
@@ -200,19 +201,95 @@ def title_of(e, doc):
     return t
 
 
+def month_words(mk):
+    """2026-12 → December 2026"""
+    try:
+        return date.fromisoformat(f"{mk}-01").strftime("%B %Y")
+    except ValueError:
+        return str(mk)
+
+
+def state_label(key, value):
+    """The name of a status as people see it: state_label("drawings", "as_built") → As built"""
+    states = (REG.E[key].get("status") or {}).get("states") or []
+    return next((x["label"] for x in states if x["value"] == value), value or "")
+
+
 async def nice_title(e, doc):
-    """title_of, but a reference title (e.g. a leave's employee) shows the referenced record's name."""
+    """title_of, but in names: a purchase order is called by its vendor, a leave by the employee and the day it starts."""
+    if e.get("head"):
+        refs = await ref_titles(e, [doc])
+        for k in e["head"]:
+            f = next(x for x in e["fields"] if x["k"] == k)
+            v = (refs.get(f["ref"]) or {}).get(doc.get(k)) if f["t"] == "ref" else doc.get(k)
+            if v:
+                return str(v)
     f = next((x for x in e["fields"] if x["k"] == e.get("title")), None)
+    if f and f["k"] == "month" and doc.get("month"):
+        return month_words(doc["month"])
     if f and f["t"] == "ref" and doc.get(f["k"]):
         names = (await ref_titles(e, [doc])).get(f["ref"]) or {}
         name = names.get(doc[f["k"]])
         if name:
             extra = doc.get("from_date") or doc.get("date") or doc.get("month")
             if isinstance(extra, str) and len(extra) == 10:
-                from datetime import date as _d
-                extra = "from " + _d.fromisoformat(extra).strftime("%d %b %Y").lstrip("0")
+                extra = "from " + date.fromisoformat(extra).strftime("%d %b %Y").lstrip("0")
             return f"{name}{', ' + str(extra) if extra else ''}"
     return title_of(e, doc)
+
+
+# what the person who approves wants to know besides the name and the amount
+ABOUT = {
+    "boqs": ("account_id", "lead_id", "margin_pct"), "proposals": ("account_id", "lead_id", "discount_pct", "margin_pct"), "ra_bills": ("bill_no", "period_to"), "variations": ("project_id", "reason"),
+    "purchase_requests": ("lines", "required_by"), "purchase_orders": ("lines", "project_id"), "work_orders": ("lines", "project_id"), "sc_bills": ("project_id", "period_to"),
+    "vendor_payments": ("vendor_bill_id", "sc_bill_id", "notes"), "expenses": ("category", "project_id"), "leaves": ("ltype", "days", "reason"), "payroll_runs": ("people",), "advances": ("reason",),
+}
+ABOUT_SAY = {"margin_pct": "margin {}%", "discount_pct": "discount {}%", "required_by": "needed by {}", "period_to": "work up to {}", "bill_no": "bill no. {}", "vendor_bill_id": "for bill {}", "sc_bill_id": "for bill {}"}
+
+
+def plain_number(v):
+    try:
+        return ind(float(v), 2).rstrip("0").rstrip(".")
+    except (TypeError, ValueError):
+        return str(v)
+
+
+async def about(e, docs, user):
+    """{id: one line that says what is asked}: what is being bought, for which project, until when."""
+    refs, hid, out = await ref_titles(e, docs), hidden_tags(user), {}
+    fields = {f["k"]: f for f in e["fields"]}
+    for d in docs:
+        bits = []
+        for k in ABOUT.get(e["key"], ()):
+            v, f = d.get(k), fields.get(k)
+            if k == "people":
+                n = len(d.get("lines") or [])
+                bits.append(f"{n} {'person' if n == 1 else 'people'}")
+                continue
+            if v in (None, "", []) or not f or f.get("hide") in hid:
+                continue
+            if k == "lines":
+                first = v[0] or {}
+                what = first.get("description") or (refs.get("items") or {}).get(first.get("item_id")) or ""
+                bits.append(f"{plain_number(first.get('qty'))} {first.get('unit') or ''} {what[:70]}".strip() + (f" and {len(v) - 1} more" if len(v) > 1 else ""))
+                continue
+            if k in ("discount_pct",) and not float(v or 0):
+                continue
+            if f["t"] == "ref":
+                v = (refs.get(f["ref"]) or {}).get(v)
+            elif f["t"] == "select":
+                v = next((o["label"] for o in opts_of(f) if o["value"] == v), v)
+            elif f["t"] == "date":
+                v = date.fromisoformat(str(v)[:10]).strftime("%d %b %Y").lstrip("0")
+            elif f["t"] in ("number", "percent"):
+                v = plain_number(v)
+            if k == "days":
+                v = f"{v} day{'' if v == '1' else 's'}"
+            if v:
+                bits.append(ABOUT_SAY.get(k, "{}").format(str(v)[:90]))
+        line = ", ".join(bits)
+        out[d["id"]] = line[:1].upper() + line[1:]
+    return out
 
 
 async def ref_titles(e, docs):
@@ -266,6 +343,20 @@ def _coerce_filter(f, v):
     return v
 
 
+MINE = ("assigned_to", "technician_id", "engineer_id", "manager_id", "owner_id")
+
+
+async def child_counts(key, user, rid):
+    """How many records of each kind hang on this one: {"dprs": 12, ...}, only the lists this person may open."""
+    await get_record(key, user, rid)
+    out = {}
+    for c in ent(key).get("children") or []:
+        ce = REG.E.get(c["entity"])
+        if ce and may(user, ce, "r"):
+            out[c["entity"]] = await db[c["entity"]].count_documents({"$and": [await scope_filter(ce, user), {c["field"]: rid}]})
+    return out
+
+
 async def list_records(key, user, params: dict, cap=500):
     e = ent(key)
     if user["role"] not in PORTAL_ROLES and not may(user, e, "r"):
@@ -288,6 +379,9 @@ async def list_records(key, user, params: dict, cap=500):
                 pq[fk] = {"$in": [None, ""]}
             else:
                 pq[fk] = _coerce_filter(f, v)
+    if params.get("mine"):  # only what this person has to do or looks after
+        who = next((k for k in MINE if k in fmap), "created_by")
+        pq.setdefault(who, user["id"])
     if params.get("from") or params.get("to"):
         dk = params.get("date_field") or ("date" if "date" in fmap else "created_at")
         if dk in SERVER_TIMES:
@@ -515,12 +609,16 @@ def _round(f, v):
     return v
 
 
+def shown(f, doc):
+    """A box with "show" only matters for some choices: {"mtype": ["issue", "return"]}. The forms hide it otherwise."""
+    return all((doc.get(k) or None) in (v if isinstance(v, list) else [v]) for k, v in (f.get("show") or {}).items())
+
+
 def check_required(e, doc):
     missing = []
     for f in e["fields"]:
         if f.get("req") and not f.get("ro") and doc.get(f["k"]) in (None, "", []):
-            show = f.get("show")
-            if show and any(doc.get(k) != v for k, v in show.items()):
+            if not shown(f, doc):
                 continue
             missing.append(f["l"])
         if f["t"] == "lines":
@@ -799,7 +897,7 @@ def available_actions(e, doc, user):
     out = []
     ap = e.get("approval")
     if ap and cur in ap["from"] and may(user, e, "w"):
-        out.append({"key": "submit", "label": "Submit for approval", "tone": "primary"})
+        out.append({"key": "submit", "label": "Send for approval", "tone": "primary"})
     for k, a in (e.get("actions") or {}).items():
         if cur in a["from"] and may(user, e, a.get("perm", "w")) and offered(a, doc):
             out.append({"key": k, "label": a["label"], "confirm": a.get("confirm"), "reason": a.get("reason"),
@@ -839,7 +937,7 @@ async def run_action(key, user, rid, action, body=None):
     if a.get("needs_approval_clear") and e.get("approval") and cur == "draft":
         rule = await rule_for(e, doc)
         if rule:
-            raise HTTPException(409, "This needs approval first. Use 'Submit for approval'.")
+            raise HTTPException(409, "This needs approval first. Use 'Send for approval'.")
     upd = {}
     for k in a.get("need", []):
         v = body.get(k, doc.get(k))
@@ -919,7 +1017,8 @@ async def submit_for_approval(e, doc, user):
     await db.approvals.insert_one(dict(appr))
     await db[e["key"]].update_one({"id": doc["id"]}, {"$set": {sf: ap["pending"], "approval_id": appr["id"], "submitted_at": now_iso(), "submitted_by": user["id"]}})
     await audit(user, "submitted", e["key"], doc["id"], {"code": doc.get("code"), "approvers": rule["roles"], "amount": rule["amount"]})
-    await notify_roles(rule["roles"], f"Approval needed: {appr['title']}", f"Amount ₹{rule['amount']:,.0f}", "/erp/approvals",
+    said = ", ".join(x for x in (f"₹{ind(rule['amount'], 0)}" if float(rule["amount"] or 0) else "", (await about(e, [doc], None))[doc["id"]]) if x)
+    await notify_roles(rule["roles"], f"Please approve: {appr['title']}", said, "/erp/approvals",
                        kind="approval", branch_id=doc.get("branch_id"))
     return await _fresh(e["key"], doc["id"], user)
 

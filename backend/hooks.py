@@ -14,9 +14,9 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import HTTPException
 
 import statutory as ST
-from core import (db, now, now_iso, new_id, today_ist, money, audit, notify, notify_roles, get_settings, send_whatsapp,
-                  IST, branch_filter, ist, ist_text, doc_number, gst_number, fy_of)
+from core import (db, now, now_iso, new_id, today_ist, money, notify, notify_roles, get_settings, IST, ist, ist_text, doc_number, gst_number, fy_of)
 from engine import HOOKS, create_record, compute, ent
+from pdf import ind
 from catalog import SLA_DEFAULTS, label_of
 
 STAGE_PROB = {"new": 5, "contacted": 10, "survey_scheduled": 20, "survey_done": 30, "estimating": 40, "quoted": 50,
@@ -419,7 +419,7 @@ async def ra_bill_deleted(doc, user):
 
 async def ra_bill_action(name, new, old, user):
     if name == "certify" and num(new.get("certified_amount")) > num(new.get("gross")) + 0.5:
-        raise HTTPException(422, f"The client can't certify more than the bill (₹{num(new.get('gross')):,.0f} without GST)")
+        raise HTTPException(422, f"The client can't certify more than the bill (₹{ind(num(new.get('gross')), 0)} without GST)")
 
 
 hook("ra_bills", before=ra_bill_before, approved=ra_bill_approved, deleted=ra_bill_deleted, action=ra_bill_action)
@@ -851,7 +851,7 @@ async def vp_before(doc, old, user, creating):
     waiting = await db.vendor_payments.find({k: doc[k], "id": {"$ne": doc["id"]}, "status": {"$in": ["pending_approval", "approved"]}, "deleted": {"$ne": True}}, {"_id": 0}).to_list(200)
     left -= sum(settled_by(p, b) for p in waiting)
     if settled_by(doc, b) > left + 1:
-        raise HTTPException(422, f"Only ₹{max(left, 0):,.2f} is left to pay on this bill" + (" (another payment is on its way)" if waiting else ""))
+        raise HTTPException(422, f"Only ₹{ind(max(left, 0))} is left to pay on this bill" + (" (another payment is on its way)" if waiting else ""))
 
 
 async def vp_action(name, new, old, user):
@@ -1042,7 +1042,7 @@ async def check_allocations(doc):
         if a.get("amount") in (None, ""):
             a["amount"] = num(inv.get("balance"))
         if num(a["amount"]) <= 0 or num(a["amount"]) > num(inv.get("balance")) + 0.5:
-            raise HTTPException(422, f"Line {n}: {inv['code']} has ₹{num(inv.get('balance')):,.2f} open")
+            raise HTTPException(422, f"Line {n}: {inv['code']} has ₹{ind(num(inv.get('balance')))} open")
     if sum(num(a["amount"]) for a in rows) > num(doc.get("amount")) + num(doc.get("tds")) + 0.5:
         raise HTTPException(422, "The amounts against invoices add up to more than was received")
     doc["allocations"] = rows
@@ -1059,7 +1059,7 @@ async def receipt_after(doc, old, user, creating):
     if creating and doc.get("status") == "confirmed":
         await settle(doc, doc.get("allocations"))
     if creating and doc.get("status") == "pending":
-        await notify_roles(["accounts"], f"Client says they paid ₹{num(doc.get('amount')):,.0f}", doc.get("reference") or "", f"/erp/e/receipts/{doc['id']}", kind="alert")
+        await notify_roles(["accounts"], f"Client says they paid ₹{ind(num(doc.get('amount')), 0)}", doc.get("reference") or "", f"/erp/e/receipts/{doc['id']}", kind="alert")
 
 
 async def receipt_action(name, new, old, user):
@@ -1079,7 +1079,7 @@ async def credit_note_before(doc, old, user, creating):
         raise HTTPException(422, "Pick an issued tax invoice")
     left = money(num(inv.get("total")) - num(inv.get("credited")))
     if num(doc.get("amount")) > left + 0.005:
-        raise HTTPException(422, f"Only ₹{left:,.2f} of {inv['code']} is not credited yet")
+        raise HTTPException(422, f"Only ₹{ind(left)} of {inv['code']} is not credited yet")
     doc["account_id"], doc["branch_id"], doc["project_id"] = inv.get("account_id"), inv.get("branch_id"), inv.get("project_id")
     doc["interstate"] = bool(inv.get("interstate"))
     if doc.get("gst") in (None, ""):

@@ -118,6 +118,11 @@ def ist_day(iso):
     return t.date().isoformat() if t else None
 
 
+def many(n, one, more=None):
+    """1 approval, 3 approvals"""
+    return f"{n} {one if n == 1 else more or one + 's'}"
+
+
 def pick(data: dict, allowed):
     return {k: data[k] for k in allowed if k in data}
 

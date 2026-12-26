@@ -16,7 +16,7 @@ export function Mark({ theme = "dark", className, title = "Sellandiamman" }) {
 // room for the language and menu buttons in the header.
 const SIZES = {
   full: { gap: "gap-2 min-[400px]:gap-2.5", mark: "h-[22px] min-[400px]:h-7 sm:h-8", word: "h-[9px] min-[400px]:h-[11px] sm:h-[13px]", sub: "mt-1 text-[7.5px] min-[400px]:mt-[5px] min-[400px]:text-[9.5px] sm:text-[10.5px]" },
-  compact: { gap: "gap-2.5", mark: "h-6", word: "h-[10px]", sub: "mt-[5px] text-[8.5px]" },
+  compact: { gap: "gap-2", mark: "h-[21px]", word: "h-[8.8px]", sub: "mt-1 text-[7.6px]" },
 };
 export function Logo({ theme = "dark", className, compact }) {
   const c = COLORS[theme];

@@ -96,9 +96,12 @@ class Todo:
         names = {u["id"]: u["name"] for u in await db.users.find({"id": {"$in": [a["requested_by"] for a in mine]}}, {"_id": 0, "id": 1, "name": 1}).to_list(200)}
         old = (now() - timedelta(days=2)).isoformat()
         show = 5 if len(mine) == 5 else 4
-        for a in mine[:show]:
+        for a in mine[:show]:  # what is asked, in names: "Material request: Kaveri Mills 630 kVA"
+            e, d = REG.E.get(a["doc_entity"]), await db[a["doc_entity"]].find_one({"id": a["doc_id"]}, {"_id": 0})
+            if e and d:
+                a["title"] = f"{e['label']}: {await ENG.nice_title(e, d)}"
             amt = f"{rupees(a['amount'])}, " if num(a.get("amount")) else ""
-            self.put(f"approvals:{a['id']}", "Approve", a["title"], f"{amt}asked by {names.get(a['requested_by'], 'someone')} {ago(ist_day(a['created_at']))}", "/erp/approvals", "red" if a["created_at"] < old else "amber", a["created_at"])
+            self.put(f"approvals:{a['id']}", "Approve", a["title"], f"{amt or ''}{'asked' if amt else 'Asked'} by {names.get(a['requested_by'], 'someone')} {ago(ist_day(a['created_at']))}", "/erp/approvals", "red" if a["created_at"] < old else "amber", a["created_at"])
         if len(mine) > show:
             self.put("approvals:more", "Approve", f"{len(mine) - show} more", "Waiting for your decision", "/erp/approvals", "amber", None, len(mine) - show)
 
@@ -177,7 +180,7 @@ class Todo:
         await self.pile("vendor_registrations", {"status": "new"}, "Check", lambda n: f"{n} new vendor{'s' * (n > 1)} registered on the website")
 
     async def storing(self):
-        await self.each("grns", {"status": "draft"}, "Post", title=lambda r, ref: f"Goods from {ref('vendor_id', 'vendors')}", sub=lambda r, ref: f"Check the quantities of {r.get('code')}, then post them to stock")
+        await self.each("grns", {"status": "draft"}, "Count", title=lambda r, ref: f"Goods from {ref('vendor_id', 'vendors')}", sub=lambda r, ref: f"Check the quantities of {r.get('code')}, then put them into stock")
         await self.each("purchase_orders", {"status": {"$in": ["sent", "partly_received"]}, "delivery_by": {"$gt": "", "$lte": self.t}}, "Receive", due="delivery_by", tone="amber", title=lambda r, ref: f"Delivery from {ref('vendor_id', 'vendors')}",
                         sub=lambda r, ref: f"{r.get('code')}, expected {say(r['delivery_by'])}")
         await self.each("material_moves", {"status": "in_transit"}, "Receive", title=lambda r, ref: f"Transfer to {ref('to_store_id', 'stores')}", sub=lambda r, ref: f"From {ref('from_store_id', 'stores')}, {r.get('vehicle_no') or ''}".strip(", "))
@@ -289,10 +292,10 @@ def tile_rules():
     day = lambda n: (t + timedelta(days=n)).isoformat()  # noqa: E731
     is_ = lambda *v: {"status": {"$in": list(v)}}  # noqa: E731
     return {
-        "leads": ({"stage": {"$nin": ["won", "lost"]}}, "open"), "accounts": ({}, "clients"), "boqs": (is_("draft", "rejected"), "in draft"), "proposals": (is_("sent"), "waiting for the client"),
+        "leads": ({"stage": {"$nin": ["won", "lost"]}}, "open"), "accounts": ({}, "clients"), "boqs": (is_("draft", "rejected"), "in draft"), "proposals": (is_("sent"), "with clients"),
         "tenders": (is_("identified", "preparing"), "to submit"), "projects": (LIVE, "live"), "dprs": ({"date": t.isoformat()}, "today"), "ra_bills": (is_("draft", "approved", "submitted", "certified"), "in progress"),
         "liaisons": ({"stage": {"$nin": ["energised", "closed"]}}, "open"), "permits": (is_("requested", "approved", "active"), "open"), "purchase_requests": (is_("draft", "pending_approval", "approved"), "to order"),
-        "purchase_orders": (is_("approved", "sent", "partly_received"), "on the way"), "grns": (is_("draft"), "to post"), "material_moves": (is_("draft", "in_transit"), "open"), "vendors": ({}, "vendors"),
+        "purchase_orders": (is_("approved", "sent", "partly_received"), "on the way"), "grns": (is_("draft"), "to stock"), "material_moves": (is_("draft", "in_transit"), "open"), "vendors": ({}, "vendors"),
         "tickets": ({"status": {"$nin": ["resolved", "closed"]}}, "open"), "amc_contracts": (is_("active"), "active"), "pm_jobs": ({"status": {"$in": ["scheduled", "in_progress", "missed"]}, "scheduled_on": {"$lte": day(7)}}, "this week"),
         "installed_assets": ({}, "machines"), "invoices": (is_("draft", "issued", "part_paid"), "open"), "receipts": (is_("pending"), "to confirm"), "vendor_bills": (is_("draft"), "to check"),
         "vendor_payments": (is_("approved"), "to pay"), "expenses": (is_("draft", "pending_approval", "approved"), "open"), "employees": (is_("active", "notice"), "people"), "attendance": ({"date": t.isoformat()}, "in today"),

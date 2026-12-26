@@ -5,7 +5,7 @@ from datetime import date, timedelta, datetime, timezone
 
 import engine as ENG
 import hooks as H
-from core import db, now_iso, new_id, hash_password, today_ist, clear_settings_cache, IST
+from core import db, now_iso, new_id, hash_password, today_ist, get_settings, clear_settings_cache, IST
 from roles import ROLES
 from seed import DEMO_DOMAIN
 from statutory import gstin_check_digit
@@ -500,11 +500,12 @@ async def seed_demo():
         for k in range(8):
             if p["status"] in ("planned", "mobilising") and k > 2:
                 break
+            used = R.randint(10, 60) if k % 2 == 0 else 0  # cable was sent from the store to the first project only
             await C("dprs", {"project_id": pid, "date": day(-k), "weather": R.choice(["clear", "clear", "cloudy", "rain", "hot"]),
                              "manpower": [{"trade": "electrician", "own": R.randint(2, 5), "subcon": R.randint(0, 6)}, {"trade": "helper", "own": R.randint(1, 3), "subcon": R.randint(2, 8)}],
                              "work_done": [{"description": R.choice(["Cable laying in trench", "Earth pit excavation", "Panel erection", "Transformer plinth curing", "HT termination", "Tray installation"]),
                                             "qty": R.randint(10, 120), "unit": R.choice(["m", "nos"]), "location": R.choice(["Substation yard", "Trench A", "LT panel room", "Main building"])}],
-                             "materials": [{"item_id": item["XLPE Al armoured cable 3.5C × 300 sq mm"]["id"], "qty": R.randint(10, 60), "unit": "m"}] if k % 2 == 0 else [],
+                             "materials": [{"item_id": item["XLPE Al armoured cable 3.5C × 300 sq mm"]["id"], "qty": used, "unit": "m"}] if used and pid == PJ[0][0]["id"] else [],
                              "hindrances": "Client's civil work in panel room pending." if k == 3 else "", "safety": "Toolbox talk on HT safety; all PPE in use.",
                              "gps": p.get("gps"), "share_with_client": True}, se)
             d_ = await db.dprs.find_one({"project_id": pid, "date": day(-k)}, {"_id": 0, "id": 1})
@@ -753,10 +754,12 @@ async def seed_demo():
     bank = await db.bank_accounts.find_one({"kind": "bank"}, {"_id": 0})
     await db.receipts.update_many({}, {"$set": {"bank_account_id": bank["id"]}})
     await db.vendor_payments.update_many({}, {"$set": {"bank_account_id": bank["id"]}})
+    spent = {"Diesel for site vehicle": "fuel", "Bus fare to Erode": "travel", "Team lunch at site": "food", "Printing of drawings": "printing", "Section office fee": "liaison_fees"}
     for n in range(14):
-        e = await C("expenses", {"date": day(-R.randint(0, 40)), "category": R.choice(["fuel", "travel", "food", "site_petty", "repairs", "liaison_fees", "printing"]),
-                                 "project_id": PJ[n % 5][0]["id"] if n % 3 else None, "employee_id": R.choice([se["id"], pm["id"], U["liaison"]["id"], sales["id"]]),
-                                 "amount": R.choice([450, 820, 1250, 2600, 5400, 12500]), "description": R.choice(["Diesel for site vehicle", "Bus fare to Erode", "Team lunch at site", "Printing of drawings", "Section office fee"])}, se)
+        on, _ = day(-R.randint(0, 40)), R.choice(range(7))
+        e = {"date": on, "project_id": PJ[n % 5][0]["id"] if n % 3 else None, "employee_id": R.choice([se["id"], pm["id"], U["liaison"]["id"], sales["id"]]),
+             "amount": R.choice([450, 820, 1250, 2600, 5400, 12500]), "description": R.choice(list(spent))}
+        e = await C("expenses", {**e, "category": spent[e["description"]]}, se)
         if n < 9:
             await approve("expenses", e, se, U["branch_manager"] if e["amount"] <= 10000 else boss)
         elif n < 12:
@@ -834,6 +837,7 @@ async def seed_demo():
                                              "created_by": boss["id"], "created_by_name": boss["name"], "created_at": now_iso(), "updated_at": now_iso(), "deleted": False})
     await seed_ai_agents(U, boss)
     await seed_history(DONE, V, U, boss)
+    await one_at_every_stage(U, V, ACC, PJ, stores, item, LEADS, boss)
     await settle_created_at()
     clear_settings_cache()
 
@@ -923,6 +927,39 @@ async def seed_history(DONE, V, U, boss):
             if await db.payroll_runs.find_one({"month": mk}):
                 continue
             await db.payroll_runs.insert_one({**run, "id": new_id(), "month": mk, "code": f"{run.get('code', 'PAY')}-{mk}", "paid_on": RO_.month_end(mk), "created_at": f"{mk}-28T11:30:00+00:00", "updated_at": f"{mk}-28T11:30:00+00:00"})
+
+
+async def one_at_every_stage(U, V, ACC, PJ, stores, item, LEADS, boss):
+    """Papers caught between two steps: approved and not sent, received and not in stock... The lessons in the app show each of
+    these steps on a real page, so the sample data needs one of each."""
+    import routes_ops as RO
+    pm, acc = U["project_manager"], U["accounts"]
+    lead = next(l for l in LEADS if l["stage"] == "estimating")
+    b = await C("boqs", {"title": f"{lead.get('company')}: LT panel and cabling", "lead_id": lead["id"], "branch_id": lead.get("branch_id"),
+                         "lines": [{"section": "Supply", "item_id": item["LT PCC panel 1600 A with ACB incomer"]["id"], "qty": 1}, {"section": "Supply", "item_id": item["XLPE Al armoured cable 3.5C × 70 sq mm"]["id"], "unit": "m", "qty": 180}]}, U["estimator"])
+    b = await approve("boqs", b, U["estimator"], boss)
+    p = await C("proposals", {"title": b["title"], "lead_id": lead["id"], "boq_id": b["id"], "scope": "- Supply and erection of the panel\n- Cabling, testing and handover", "branch_id": lead.get("branch_id")}, U["sales"])
+    await approve("proposals", p, U["sales"], boss)
+    live = [x for (x, rich, pct) in PJ if rich and x["status"] == "in_progress" and pct > 20]
+    for pr, done in ((live[1], False), (live[2], True)):
+        r = await C("ra_bills", {"project_id": pr["id"], "period_from": day(-29), "period_to": day(-4),
+                                 "lines": [{"description": "Cable laying", "unit": "m", "this_qty": 160, "rate": 180}, {"description": "Earth pits with chemical electrode", "unit": "nos", "this_qty": 6, "rate": 17700}]}, pm)
+        r = await A("ra_bills", (await approve("ra_bills", r, pm, boss))["id"], "submit_client", pm)
+        if done:
+            await A("ra_bills", r["id"], "certify", pm, {"certified_amount": round(r["gross"], 2), "certified_on": day(-1)})
+    lamp = item["LED street light 60 W"]
+    po = await C("purchase_orders", {"vendor_id": V["Velan Lighting Solutions"]["id"], "project_id": live[0]["id"], "store_id": stores["ERD"]["id"], "date": day(-1), "delivery_by": day(9),
+                                     "lines": [{"item_id": lamp["id"], "qty": 16, "rate": lamp["cost_rate"], "gst_rate": "18"}]}, U["purchase"])
+    await approve("purchase_orders", po, U["purchase"], U["branch_manager"])
+    due = await db.purchase_orders.find_one({"status": "sent", "deleted": {"$ne": True}}, {"_id": 0})
+    if due:
+        await C("grns", {"po_id": due["id"], "vendor_id": due["vendor_id"], "store_id": due["store_id"], "date": day(0), "dc_no": "DC4471",
+                         "lines": [{"item_id": ln["item_id"], "ordered_qty": ln["qty"], "received_qty": ln["qty"], "accepted_qty": ln["qty"], "rate": ln["rate"]} for ln in due["lines"]]}, U["store"])
+    first = T.strftime("%Y-%m")  # this month's salaries, worked out and not sent for approval yet
+    rules = RO.payroll_rules(await get_settings())
+    y, m = map(int, first.split("-"))
+    await C("payroll_runs", {"month": first, "lines": [await RO.payslip_line(e, y, m, rules) for e in await db.employees.find({"status": {"$ne": "left"}, "deleted": {"$ne": True}}, {"_id": 0}).sort("name", 1).to_list(100)]}, U["hr"])
+    await C("invoices", {"itype": "service", "account_id": ACC[1]["id"], "date": day(0), "lines": [{"description": "Yearly servicing of the HT panel", "hsn": "9987", "qty": 1, "unit": "job", "rate": 18500, "gst_rate": "18"}]}, acc)
 
 
 async def settle_created_at():

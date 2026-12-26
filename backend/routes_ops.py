@@ -2,18 +2,16 @@
 RFQ comparison and award, stock and drums, material reconciliation, service desk, attendance check-in, payroll,
 finance views (balances, ageing, GST, TDS, P&L, cash flow, credit report), expiry calendar and Tally export."""
 import calendar
-import io
 from datetime import date, datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
 import engine as ENG
 import hooks as H
 import statutory as ST
 from catalog import label_of
-from core import (db, require, staff_user, current_user, can, now_iso, today_ist, money, audit, get_settings, branch_filter, new_id,
-                  allowed_branches, IST, REQ_BRANCH, ist_day)
-from hooks import num
+from core import (db, require, staff_user, current_user, can, today_ist, money, audit, get_settings, branch_filter, allowed_branches, IST, REQ_BRANCH, ist_day)
+from hooks import hook, num
 from pdf import Letterhead, ind, rs
 
 router = APIRouter()
@@ -209,19 +207,19 @@ async def project_hub(pid: str, user=Depends(require("projects", "r"))):
     risks = []
     late = [m for m in waiting if m.get("planned_end") and m["planned_end"] < t]
     if late:
-        risks.append({"tone": "red", "text": f"{len(late)} milestone(s) past their planned finish", "link": f"/erp/projects/{pid}?tab=milestones"})
+        risks.append({"tone": "red", "text": f"{len(late)} milestone is late" if len(late) == 1 else f"{len(late)} milestones are late", "tab": "schedule"})
     if p.get("end_date") and p["end_date"] < t and not p.get("actual_end") and p.get("status") not in ("handed_over", "closed", "cancelled"):
         ld = ld_exposure(p, nums["contract_value"])
-        risks.append({"tone": "red", "text": f"Past the planned finish ({p['end_date']})" + (f", so the client can deduct about {rs(ld, 0)} for delay" if ld else "")})
+        risks.append({"tone": "red", "text": f"Planned to finish on {d(p['end_date']).strftime('%d %b %Y')}" + (f". The client can deduct about {rs(ld, 0)} for the delay" if ld else "")})
     if nums.get("over_under_billed", 0) < -0.1 * (nums["contract_value"] or 1):
-        risks.append({"tone": "amber", "text": f"Under-billed by {rs(-nums['over_under_billed'], 0)} — raise an RA bill"})
+        risks.append({"tone": "amber", "text": f"Work worth {rs(-nums['over_under_billed'], 0)} is done but not billed yet", "tab": "bills"})
     if nums.get("forecast_margin_pct") is not None and nums["forecast_margin_pct"] < 8:
-        risks.append({"tone": "red", "text": f"Forecast margin {nums['forecast_margin_pct']}% is below 8%"})
+        risks.append({"tone": "red", "text": f"Heading for a profit of only {nums['forecast_margin_pct']}%" if nums["forecast_margin_pct"] >= 0 else f"Heading for a loss of {-nums['forecast_margin_pct']}%"})
     if counts["hindrances"]:
-        risks.append({"tone": "amber", "text": f"{counts['hindrances']} open hindrance(s)"})
+        risks.append({"tone": "amber", "text": "One thing is holding the site up" if counts["hindrances"] == 1 else f"{counts['hindrances']} things are holding the site up", "tab": "site"})
     if not dprs or dprs[0]["date"] < (today_ist() - timedelta(days=2)).isoformat():
         if p.get("status") in ("mobilising", "in_progress"):
-            risks.append({"tone": "amber", "text": "No daily progress report in the last 2 days"})
+            risks.append({"tone": "amber", "text": "No daily report in the last 2 days", "tab": "site"})
     return {"project": p, "numbers": nums, "counts": counts, "upcoming": upcoming, "dprs": dprs, "liaison": liaison, "risks": risks,
             "s_curve": await s_curve(p, ms)}
 
@@ -256,7 +254,7 @@ async def handover_pack(pid: str, user=Depends(current_user)):
             ("Completed", p.get("actual_end")), ("Defects liability until", p.get("dlp_until")), ("Work order", p.get("wo_no"))])
     draw = await db.drawings.find({"project_id": pid, "status": {"$in": ["as_built", "approved", "approved_with_comments"]}, "deleted": {"$ne": True}}, {"_id": 0}).to_list(200)
     L.h("Drawings")
-    L.table(["Drawing no.", "Title", "Revision", "Status"], [[x["number"], x["title"], x.get("revision"), label_of("x", x.get("status"))] for x in draw] or [["—", "No drawings recorded", "", ""]])
+    L.table(["Drawing no.", "Title", "Revision", "Status"], [[x["number"], x["title"], x.get("revision"), ENG.state_label("drawings", x.get("status"))] for x in draw] or [["—", "No drawings recorded", "", ""]])
     tests = await db.test_reports.find({"project_id": pid, "status": "issued", "deleted": {"$ne": True}}, {"_id": 0}).to_list(200)
     L.h("Test certificates")
     L.table(["Certificate", "Test", "Equipment", "Date", "Result"], [[x["code"], label_of("test_types", x["test_type"]), x["equipment"], x["date"], (x.get("result") or "").upper()] for x in tests] or [["—", "", "", "", ""]])
@@ -271,7 +269,7 @@ async def handover_pack(pid: str, user=Depends(current_user)):
     L.h("Snag list")
     L.p(f"{len(snags)} snags recorded, {len(open_s)} open." + (" Open items are listed below." if open_s else " All verified."))
     if open_s:
-        L.table(["Snag", "Location", "Status"], [[x["description"], x.get("location"), x.get("status")] for x in open_s])
+        L.table(["Snag", "Location", "Status"], [[x["description"], x.get("location"), ENG.state_label("snags", x.get("status"))] for x in open_s])
     L.signature("Handed over by", "Taken over by (client)")
     await audit(user, "handover_pack", "projects", pid)
     return Response(L.build(), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="handover-{p.get("code", "").replace("/", "-")}.pdf"'})
@@ -557,11 +555,12 @@ async def unpaid_days(emp_id, start, end):
     return len(days)
 
 
-async def payslip_line(e, y, m, rules):
+async def payslip_line(e, y, m, rules, days=None):
+    """What one person earns, loses and gets for a month. `days` replaces the days counted from joining, leaving and unpaid leave."""
     n = calendar.monthrange(y, m)[1]
     first, last = date(y, m, 1), date(y, m, n)
     start, end = max(first, d(e.get("joined_on")) or first), min(last, d(e.get("left_on")) or last)
-    paid = max((end - start).days + 1 - await unpaid_days(e["id"], start, end), 0) if start <= end else 0
+    paid = days if days is not None else max((end - start).days + 1 - await unpaid_days(e["id"], start, end), 0) if start <= end else 0
     full = num(e.get("monthly_ctc"))
     gross = money(full * paid / n)
     basic = num(e.get("basic")) * paid / n if num(e.get("basic")) else gross / 2
@@ -584,6 +583,30 @@ async def payslip_line(e, y, m, rules):
         adv += max(min(owed, num(a.get("monthly_recovery")) or owed), 0)
     ln["advance"] = money(min(adv, left))
     return ln
+
+
+async def payroll_before(doc, old, user, creating):
+    """Correcting the days paid works out the rest of that line again, unless its amounts were typed in the same edit."""
+    if creating:
+        return
+    y, m = map(int, doc["month"].split("-"))
+    n = calendar.monthrange(y, m)[1]
+    was = {ln.get("employee_id"): ln for ln in (old or {}).get("lines") or []}
+    rules = payroll_rules(await get_settings())
+    for i, ln in enumerate(doc.get("lines") or []):
+        o, days = was.get(ln.get("employee_id")), num(ln.get("days_paid"))
+        if not o or days == num(o.get("days_paid")):
+            continue
+        if not 0 <= days <= n:
+            raise HTTPException(422, f"Line {i + 1}: the month has {n} days")
+        if any(num(ln.get(k)) != num(o.get(k)) for k in ("gross", "pf", "esi", "pt", "tds", "advance", "employer")):
+            continue
+        e = await db.employees.find_one({"id": ln["employee_id"]}, {"_id": 0})
+        if e:
+            doc["lines"][i] = {**ln, **await payslip_line(e, y, m, rules, days)}
+
+
+hook("payroll_runs", before=payroll_before)
 
 
 @router.post("/hr/payroll/generate")
@@ -976,7 +999,7 @@ async def expiries(user=Depends(staff_user), days: int = 60):
     await add("workers", "medical_fit_until", lambda r: f"{r['name']} medical fitness", "/erp/e/workers", "subcon", {"active": True})
     await add("authorised_persons", "valid_until", lambda r: f"{r['name']} HT authorisation", "/erp/e/authorised_persons", "hse")
     await add("trainings", "valid_until", lambda r: f"{r['person']} {label_of('x', r.get('course'))}", "/erp/e/trainings", "hse")
-    await add("amc_contracts", "end", lambda r: f"AMC {r['title']}", "/erp/e/amc_contracts", "service", {"status": "active"})
+    await add("amc_contracts", "end", lambda r: r["title"] if "AMC" in r["title"] else f"AMC {r['title']}", "/erp/e/amc_contracts", "service", {"status": "active"})
     await add("vendors", "licence_valid_until", lambda r: f"{r['name']} licence", "/erp/e/vendors", "procurement", {"active": True})
     await add("prequal_docs", "valid_until", lambda r: r["name"], "/erp/e/prequal_docs", "tenders")
     await add("employees", "licence_valid_until", lambda r: f"{r['name']} licence", "/erp/e/employees", "hr", {"status": "active"})

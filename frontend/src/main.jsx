@@ -46,7 +46,7 @@ async function boot() {
           <AuthProvider>
             <SiteProvider>
               <App />
-              <Toaster position="bottom-center" richColors closeButton toastOptions={{ style: { fontFamily: "var(--font-sans)" } }} />
+              <Toaster position="top-center" offset={10} mobileOffset={8} richColors closeButton toastOptions={{ style: { fontFamily: "var(--font-sans)" } }} />
             </SiteProvider>
           </AuthProvider>
         </QueryClientProvider>

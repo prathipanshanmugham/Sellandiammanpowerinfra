@@ -41,8 +41,28 @@ export const IconButton = forwardRef(function IconButton({ label, className, chi
 // ------------------------------------------------------------------ inputs
 const FIELD = "w-full rounded-md border border-edge bg-surface px-3 text-fg placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-2 focus:ring-signal/70 disabled:bg-canvas disabled:text-muted";
 export const Input = forwardRef(function Input({ className, ...p }, ref) {
+  if (DAY_TYPES[p.type]) return <DayInput inputRef={ref} className={className} {...p} />;
   return <input ref={ref} className={cn(FIELD, "h-10", className)} {...p} />;
 });
+// A date box shows "26 Dec 2026". Left alone, a browser set to US English shows 12/26/2026, which reads as another day here.
+// A click anywhere opens the calendar; on a computer the browser's own figures come back while the date is typed.
+const DAY_TYPES = {
+  date: [(v) => `${v}T00:00`, { day: "numeric", month: "short", year: "numeric" }, "Choose a date"],
+  "datetime-local": [(v) => v, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }, "Choose a date and time"],
+  month: [(v) => `${v}-01T00:00`, { month: "long", year: "numeric" }, "Choose a month"],
+};
+function DayInput({ inputRef, className, onClick, ...p }) {
+  const [full, style, ask] = DAY_TYPES[p.type];
+  const lang = document.documentElement.lang || "en";
+  const d = p.value ? new Date(full(p.value)) : null;
+  const words = d && !Number.isNaN(d.getTime()) ? d.toLocaleString(lang === "en" ? "en-IN" : lang, style) : lang === "en" ? ask : "";
+  return (
+    <span className={cn("relative block", className)}>
+      <input ref={inputRef} {...p} className={cn(FIELD, "day-box h-10", words && "day-worded")} onClick={(e) => { onClick?.(e); if (!p.disabled && !p.readOnly && matchMedia("(pointer: fine)").matches) { try { e.currentTarget.showPicker(); } catch { /* typing still works */ } } }} />
+      {words && <span aria-hidden="true" className={cn("day-words pointer-events-none absolute inset-y-0 start-3 items-center truncate", !d && "text-muted")}>{words}</span>}
+    </span>
+  );
+}
 export const Textarea = forwardRef(function Textarea({ className, rows = 3, ...p }, ref) {
   return <textarea ref={ref} rows={rows} className={cn(FIELD, "py-2 leading-relaxed", className)} {...p} />;
 });
@@ -63,8 +83,8 @@ export function Checkbox({ checked, onChange, label, className, id, disabled }) 
     <label className={cn("inline-flex cursor-pointer items-start gap-2.5 text-sm", disabled && "cursor-not-allowed opacity-60", className)} htmlFor={id}>
       <span className="relative mt-0.5 inline-flex">
         <input id={id} type="checkbox" className="peer sr-only" checked={!!checked} onChange={(e) => onChange?.(e.target.checked)} disabled={disabled} />
-        <span className="flex h-[18px] w-[18px] items-center justify-center rounded border border-edge bg-surface peer-checked:border-signal peer-checked:bg-signal peer-focus-visible:ring-2 peer-focus-visible:ring-ink/50">
-          {checked && <Check className="h-3 w-3 text-ink" strokeWidth={3} />}
+        <span className="flex h-5 w-5 items-center justify-center rounded border-[1.5px] border-steel-dark bg-surface peer-checked:border-signal peer-checked:bg-signal peer-focus-visible:ring-2 peer-focus-visible:ring-ink/50">
+          {checked && <Check className="h-3.5 w-3.5 text-ink" strokeWidth={3} />}
         </span>
       </span>
       {label && <span className="leading-snug">{label}</span>}
@@ -161,12 +181,21 @@ export function Progress({ value = 0, className, tone = "ink" }) {
 export function Kbd({ children }) { return <kbd className="rounded border border-edge bg-canvas px-1.5 py-0.5 font-sans text-[12px] text-muted">{children}</kbd>; }
 
 // ------------------------------------------------------------------ overlays
+// The guided tour draws on top of windows and menus; touching it must not close them
+export const keepForTour = (e) => { if ((e.detail?.originalEvent?.target || e.target)?.closest?.("[data-tour-ui]")) e.preventDefault(); };
+// A window opens with the cursor in its first box. On touch screens it only takes the focus itself: the keyboard would cover the form.
+function focusFirst(e) {
+  e.preventDefault();
+  const box = e.currentTarget;
+  const first = window.matchMedia?.("(pointer: fine)").matches ? box.querySelector("form :is(input:not([type=checkbox]):not([type=hidden]):not([type=file]), textarea, select, button[aria-haspopup=dialog]), [data-autofocus]") : null;
+  if (first) first.focus({ preventScroll: true }); else { box.setAttribute("tabindex", "-1"); box.focus({ preventScroll: true }); }
+}
 export function Dialog({ open, onOpenChange, title, description, children, footer, wide, className }) {
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-[2px]" />
-        <RDialog.Content className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-surface shadow-pop focus:outline-none", wide ? "max-w-3xl" : "max-w-lg", className)}>
+        <RDialog.Content onInteractOutside={keepForTour} onOpenAutoFocus={focusFirst} className={cn("fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-surface shadow-pop focus:outline-none", wide ? "max-w-3xl" : "max-w-lg", className)}>
           <div className="flex items-start justify-between gap-4 border-b border-edge px-5 py-4">
             <div>
               <RDialog.Title className="font-display text-lg font-bold">{title}</RDialog.Title>
@@ -186,7 +215,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-ink/40" />
-        <RDialog.Content className={cn("fixed inset-y-0 z-50 flex w-full flex-col bg-surface shadow-pop focus:outline-none sm:max-w-2xl", side === "right" ? "end-0" : "start-0", className)}>
+        <RDialog.Content onInteractOutside={keepForTour} onOpenAutoFocus={focusFirst} className={cn("fixed inset-y-0 z-50 flex w-full flex-col bg-surface shadow-pop focus:outline-none sm:max-w-2xl", side === "right" ? "end-0" : "start-0", className)}>
           <div className="flex items-start justify-between gap-4 border-b border-edge px-5 py-4" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
             <div className="min-w-0">
               <RDialog.Title className="truncate font-display text-lg font-bold">{title}</RDialog.Title>
@@ -221,7 +250,7 @@ export const MenuTrigger = RDrop.Trigger;
 export function MenuContent({ children, align = "end", className }) {
   return (
     <RDrop.Portal>
-      <RDrop.Content align={align} sideOffset={6} className={cn("z-50 min-w-[200px] rounded-lg border border-edge bg-surface p-1 shadow-pop", className)}>{children}</RDrop.Content>
+      <RDrop.Content align={align} sideOffset={6} onInteractOutside={keepForTour} className={cn("z-50 min-w-[200px] rounded-lg border border-edge bg-surface p-1 shadow-pop", className)}>{children}</RDrop.Content>
     </RDrop.Portal>
   );
 }
@@ -238,7 +267,7 @@ export const MenuLabel = ({ children }) => <RDrop.Label className="px-2.5 py-1.5
 export const Popover = RPop.Root;
 export const PopoverTrigger = RPop.Trigger;
 export function PopoverContent({ children, className, align = "start" }) {
-  return <RPop.Portal><RPop.Content align={align} sideOffset={6} className={cn("z-50 w-72 rounded-lg border border-edge bg-surface p-3 shadow-pop", className)}>{children}</RPop.Content></RPop.Portal>;
+  return <RPop.Portal><RPop.Content align={align} sideOffset={6} onInteractOutside={keepForTour} className={cn("z-50 w-72 rounded-lg border border-edge bg-surface p-3 shadow-pop", className)}>{children}</RPop.Content></RPop.Portal>;
 }
 
 // For the few views that must scroll sideways (Gantt, quote comparison, sales board): says so on phones
@@ -247,27 +276,30 @@ export function SwipeHint({ children = "Swipe sideways to see more", className }
 }
 
 export function Tabs({ value, onValueChange, tabs, children, className, listClassName }) {
-  // many sections (a project record has twenty-odd): a picker on phones instead of a wall of wrapped tabs
-  const many = tabs.length > 6;
+  // more tabs than fit across a phone: a picker there instead of a wall of wrapped tabs
+  const many = tabs.length > 4;
   return (
     <RTabs.Root value={value} onValueChange={onValueChange} className={className}>
+      <div data-tour="tabs">
       {many && (
-        <label className="mb-1 block sm:hidden">
+        <label className="relative block sm:hidden">
           <span className="sr-only">Section</span>
           <select value={value} onChange={(e) => onValueChange?.(e.target.value)}
-            className="h-11 w-full rounded-md border border-edge bg-surface px-3 text-[16px] font-semibold text-fg focus:border-fg focus:outline-none">
+            className="h-12 w-full appearance-none rounded-md border border-steel-light bg-surface px-3.5 pr-10 text-[16px] font-semibold text-fg focus:border-fg focus:outline-none">
             {tabs.map((t) => <option key={t.value} value={t.value}>{t.label}{t.count !== undefined && t.count !== null ? ` (${t.count})` : ""}</option>)}
           </select>
+          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-fg" aria-hidden="true" />
         </label>
       )}
       <RTabs.List className={cn("-mx-1 flex-wrap gap-x-1 border-b border-edge px-1", many ? "hidden sm:flex" : "flex", listClassName)}>
         {tabs.map((t) => (
           <RTabs.Trigger key={t.value} value={t.value}
-            className="relative -mb-px flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-sm text-muted hover:text-fg data-[state=active]:border-signal data-[state=active]:font-semibold data-[state=active]:text-fg">
+            className="relative -mb-px flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-[15.5px] text-muted hover:text-fg data-[state=active]:border-signal data-[state=active]:font-semibold data-[state=active]:text-fg">
             {t.label}{t.count !== undefined && t.count !== null && <span className="rounded-full bg-fg/[.07] px-1.5 text-[12px] font-medium text-muted">{t.count}</span>}
           </RTabs.Trigger>
         ))}
       </RTabs.List>
+      </div>
       {children}
     </RTabs.Root>
   );

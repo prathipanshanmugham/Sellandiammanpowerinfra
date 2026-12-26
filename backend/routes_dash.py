@@ -1,16 +1,15 @@
 """Role dashboards, the CEO dashboard (health score, pillars, alerts, PDF report) and the reports centre."""
-import io
-from datetime import date, timedelta, datetime
-from fastapi import APIRouter, Depends, HTTPException, Request
+from datetime import date, timedelta
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
 import engine as ENG
 import registry as REG
-from catalog import label_of, OPTIONS
-from core import now, db, require, staff_user, can, today_ist, now_iso, new_id, get_settings, audit, branch_filter, REQ_BRANCH, ist_range
+from catalog import label_of
+from core import now, db, require, staff_user, can, today_ist, now_iso, new_id, get_settings, audit, REQ_BRANCH, ist_range, many
 from hooks import num
 from routes_ops import project_numbers, planned_percent, receivables, payables, balances, expiries, profit, scope, branch_projects
-from routes_entities import xlsx
+from routes_entities import cell_text, csv_file, xlsx
 from todo import todo_for, waiting_approvals
 from pdf import Letterhead, ind
 
@@ -63,7 +62,7 @@ async def cnt(coll, user, q=None):
 async def home_numbers(user):
     """At most four numbers for the home screen, the ones this job is measured by."""
     role, t = user["role"], today_ist()
-    today, month = t.isoformat(), t.strftime("%Y-%m")
+    today = t.isoformat()
     live = {"status": {"$in": ["mobilising", "in_progress", "testing"]}}
     open_ = {"status": {"$nin": ["resolved", "closed"]}}
     this_month = ist_range(t.replace(day=1).isoformat(), today)
@@ -241,7 +240,7 @@ async def ceo(user=Depends(require("ceo", "r")), frm: str = "", to: str = "", br
     rise = (cur["order_intake"] - before) / before * 50 if before else (25 if cur["order_intake"] else 0)
     growth = clamp(50 + clamp(rise, -50, 50) + min(months_in_hand or 0, 6) * 5)
     pillars.append({"key": "growth", "label": "Order book & growth", "score": round(growth), "weight": 20,
-                    "note": f"{months_in_hand} months of work in hand" if months_in_hand is not None else "Nothing invoiced yet, so months of work can't be worked out"})
+                    "note": f"{months_in_hand:g} months of work in hand" if months_in_hand is not None else "Nothing invoiced yet, so months of work can't be worked out"})
     gm = cur["gross_margin_pct"]
     sized = [(h["forecast_margin_pct"], h["contract_value"]) for h in health if h["forecast_margin_pct"] is not None and h["contract_value"]]
     avg_fm = round(sum(m * v for m, v in sized) / sum(v for _, v in sized), 1) if sized else None  # a big project counts for more
@@ -255,13 +254,13 @@ async def ceo(user=Depends(require("ceo", "r")), frm: str = "", to: str = "", br
     reds = sum(1 for h in health if h["risk"] == "red")
     ambers = sum(1 for h in health if h["risk"] == "amber")
     execu = clamp(100 - reds * 20 - ambers * 8) if health else 70
-    pillars.append({"key": "execution", "label": "Project execution", "score": round(execu), "weight": 20, "note": f"{reds} at risk and {ambers} to watch, of {len(health)} live projects"})
+    pillars.append({"key": "execution", "label": "Project execution", "score": round(execu), "weight": 20, "note": f"{reds} at risk and {ambers} to watch, of {many(len(health), 'live project')}"})
     safe = clamp(100 - cur["recordable_incidents"] * 30 + min(cur["near_misses"], 5) * 2)
-    pillars.append({"key": "safety", "label": "Safety", "score": round(safe), "weight": 10, "note": f"{cur['recordable_incidents']} injuries, {cur['near_misses']} near-misses reported"})
+    pillars.append({"key": "safety", "label": "Safety", "score": round(safe), "weight": 10, "note": f"{many(cur['recordable_incidents'], 'injury', 'injuries')}, {many(cur['near_misses'], 'near-miss', 'near-misses')} reported"})
     serv = clamp(100 - (breached / open_t * 100 if open_t else 0) - renewals * 2)
-    pillars.append({"key": "service", "label": "Service", "score": round(serv), "weight": 5, "note": f"{breached} of {open_t} open requests past target, {renewals} AMC to renew in 60 days"})
+    pillars.append({"key": "service", "label": "Service", "score": round(serv), "weight": 5, "note": f"{breached} of {many(open_t, 'open request')} past target, {many(renewals, 'AMC')} to renew in 60 days"})
     team = clamp(100 - stuck * 5)
-    pillars.append({"key": "team", "label": "Team & approvals", "score": round(team), "weight": 5, "note": f"{stuck} approvals waiting more than 2 days"})
+    pillars.append({"key": "team", "label": "Team & approvals", "score": round(team), "weight": 5, "note": f"{many(stuck, 'approval')} waiting more than 2 days"})
     score = round(sum(p["score"] * p["weight"] for p in pillars) / sum(p["weight"] for p in pillars))
     # ---- alerts (evidence, money, who acts, due date)
     alerts = await build_alerts(health, rec, exp, stuck, breached, user)
@@ -284,30 +283,38 @@ async def ceo(user=Depends(require("ceo", "r")), frm: str = "", to: str = "", br
             "stuck_approvals": stuck, "expiring": exp[:15], "alerts": alerts}
 
 
+def risk_words(h):
+    """Why a project is marked at risk, in a few words."""
+    late, fm = h.get("schedule_variance"), h.get("forecast_margin_pct")
+    say = [f"{-late:.0f}% behind the plan" if late is not None and late < -5 else "", "" if fm is None or fm >= 8 else f"heading for a loss of {-fm:.0f}%" if fm < 0 else f"heading for a profit of only {fm:.0f}%"]
+    text = ", ".join(x for x in say if x)
+    return text[:1].upper() + text[1:] if text else "Behind the plan"
+
+
 async def build_alerts(health, rec, exp, stuck, breached, user):
     t = today_ist()
     found = []
     for h in health:
         if h["risk"] == "red":
-            found.append({"key": f"project:{h['id']}:red", "title": f"{h['name']} is at risk", "evidence": f"Schedule {h['schedule_variance']}% vs plan, forecast margin {h['forecast_margin_pct']}%",
+            found.append({"key": f"project:{h['id']}:red", "title": f"{h['name']} is at risk", "evidence": risk_words(h),
                           "money": h["cost_to_complete"], "owner": h["manager"], "link": f"/erp/projects/{h['id']}"})
         if h["over_under"] < -0.15 * (h["contract_value"] or 1):
-            found.append({"key": f"project:{h['id']}:underbilled", "title": f"Under-billed on {h['name']}", "evidence": f"{h['percent_complete']}% done but {h['billed_pct']}% billed",
+            found.append({"key": f"project:{h['id']}:underbilled", "title": f"{h['name']}: done but not billed", "evidence": f"{h['percent_complete']:.0f}% of the work is done, {h['billed_pct']:.0f}% is billed",
                           "money": -h["over_under"], "owner": h["manager"], "link": f"/erp/projects/{h['id']}"})
     for r in rec["rows"][:20]:
         old = [i for i in r["invoices"] if i["overdue_days"] > 60]
         if old:
             amt = round(sum(i["balance"] for i in old), 2)
-            found.append({"key": f"ar:{r['account_id']}:60", "title": f"{r['client']} owes for more than 60 days", "evidence": f"{len(old)} invoice(s) overdue, oldest {max(i['overdue_days'] for i in old)} days",
-                          "money": amt, "owner": "Accounts", "link": "/erp/finance"})
+            found.append({"key": f"ar:{r['account_id']}:60", "title": f"{r['client']} is more than 60 days late", "evidence": f"{len(old)} bill{'s' if len(old) > 1 else ''}, up to {max(i['overdue_days'] for i in old)} days late",
+                          "money": amt, "owner": "Accounts", "link": "/erp/finance?tab=collect"})
     for x in exp:
         if x["days_left"] <= 7:
-            found.append({"key": f"exp:{x['link']}:{x['date']}", "title": f"{x['what']} {'expired' if x['days_left'] < 0 else 'expires'} {x['date']}",
-                          "evidence": f"{abs(x['days_left'])} days {'ago' if x['days_left'] < 0 else 'left'}", "money": None, "owner": "Admin", "link": x["link"]})
+            found.append({"key": f"exp:{x['link']}:{x['date']}", "title": f"{x['what']} {'ended' if x['days_left'] < 0 else 'ends'} {date.fromisoformat(x['date'][:10]).strftime('%d %b %Y').lstrip('0')}",
+                          "evidence": "Today" if not x["days_left"] else f"{abs(x['days_left'])} day{'' if abs(x['days_left']) == 1 else 's'} {'ago' if x['days_left'] < 0 else 'left'}", "money": None, "owner": "Admin", "link": x["link"]})
     if stuck:
-        found.append({"key": f"approvals:stuck:{t.isoformat()}", "title": f"{stuck} approvals waiting more than 2 days", "evidence": "Approvals inbox", "money": None, "owner": "Approvers", "link": "/erp/approvals"})
+        found.append({"key": f"approvals:stuck:{t.isoformat()}", "title": f"{stuck} approval{' is' if stuck == 1 else 's are'} waiting more than 2 days", "evidence": "Approvals inbox", "money": None, "owner": "Approvers", "link": "/erp/approvals"})
     if breached:
-        found.append({"key": f"sla:{t.isoformat()}", "title": f"{breached} service requests past their target", "evidence": "Service requests", "money": None, "owner": "Service manager", "link": "/erp/e/tickets"})
+        found.append({"key": f"sla:{t.isoformat()}", "title": f"{breached} service request{' is' if breached == 1 else 's are'} past the promised time", "evidence": "Service requests", "money": None, "owner": "Service manager", "link": "/erp/e/tickets"})
     out = []
     for a in found:
         ex = await db.alerts.find_one({"key": a["key"]}, {"_id": 0})
@@ -342,13 +349,18 @@ async def ceo_pdf(user=Depends(require("ceo", "e")), frm: str = "", to: str = ""
     L.h("Key numbers")
 
     def f(v, fmt):
-        return "—" if v is None else f"Rs. {ind(v, 0)}" if fmt == "inr" else f"{v}%" if fmt == "pct" else str(v)
+        return "—" if v is None else f"Rs. {ind(v, 0)}" if fmt == "inr" else f"{v:g}%" if fmt == "pct" else v
+
+    def odd(k):  # a margin on almost no sales, or a jump from next to nothing: a percentage says nothing
+        return k["fmt"] == "pct" and abs(k.get("prev") or 0) > 200
 
     def change(k):
+        if odd(k) or abs(k.get("change_pct") or 0) > 300:
+            return "—"
         if k.get("change_pts") is not None:
             return f"{k['change_pts']:+g} points"
         return f"{k['change_pct']:+g}%" if k.get("change_pct") is not None else "—"
-    L.table(["Measure", "This period", "Previous", "Change"], [[k["label"], f(k["value"], k["fmt"]), f(k.get("prev"), k["fmt"]), change(k)] for k in data["kpis"]],
+    L.table(["Measure", "This period", "Previous", "Change"], [[k["label"], f(k["value"], k["fmt"]), "—" if odd(k) else f(k.get("prev"), k["fmt"]), change(k)] for k in data["kpis"]],
             widths=[34, 24, 24, 18], align=list("LRRR"))
     L.h("Projects")
     say = {"red": "At risk", "amber": "Watch", "green": "Good"}
@@ -405,7 +417,6 @@ async def ent_rows(key, user, params, cols):
     data = await ENG.list_records(key, user, {**params, "size": ENG.MAX_ROWS}, cap=ENG.MAX_ROWS)
     e = REG.E[key]
     fmap = {f["k"]: f for f in e["fields"]}
-    from routes_entities import cell_text
     sf = ENG.status_field(e)
     out = []
     for r in data["items"]:
@@ -414,7 +425,7 @@ async def ent_rows(key, user, params, cols):
             if c == "status":
                 row.append(next((s["label"] for s in e["status"]["states"] if s["value"] == r.get(sf)), r.get(sf)))
             elif fmap.get(c, {}).get("t") in ("money", "number", "percent"):
-                row.append(r.get(c) or 0)
+                row.append(cell_text(e, fmap[c], r.get(c) or 0, {}))
             else:
                 row.append(cell_text(e, fmap.get(c), r.get(c), data["refs"]) if c in fmap else r.get(c, ""))
         out.append(row)
@@ -530,17 +541,16 @@ async def report(key: str, user=Depends(staff_user), frm: str = "", to: str = ""
     await audit(user, "report", key, None, {"format": fmt})
     name = f"{key}-{today_ist().isoformat()}"
     if fmt == "csv":
-        import csv
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(heads)
-        w.writerows(rows)
-        return Response(buf.getvalue().encode("utf-8-sig"), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+        return Response(csv_file(heads, rows), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
     if fmt == "xlsx":
-        return Response(xlsx(heads, [[x if not isinstance(x, float) else round(x, 2) for x in row] for row in rows], r["title"]),
+        return Response(xlsx(heads, [[x if not isinstance(x, float) else round(x, 2) for x in row] for row in rows], r["title"], [isinstance(h, Rupees) for h in heads]),
                         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
     s = await get_settings()
-    L = Letterhead(r["title"], s, subtitle=f"{frm or ''} {('to ' + to) if to else ''}, {len(rows)} rows, {user['name']}", landscape_mode=len(heads) > 6)
-    L.table(heads, [[ind(x, 2) if isinstance(x, float) else ("" if x is None else x) for x in row] for row in rows],
-            align=["R" if rows and isinstance(rows[0][i], (int, float)) else "L" for i in range(len(heads))])
+    n = len(rows) - bool(totals)
+    dates = f"{frm} to {to}" if frm and to else f"From {frm}" if frm else f"Up to {to}" if to else ""
+    L = Letterhead(r["title"], s, subtitle=", ".join(x for x in (dates, f"{n} row{'' if n == 1 else 's'}", f"printed by {user['name']}") if x), landscape_mode=len(heads) > 6)
+    right = [any(isinstance(row[i], (int, float)) for row in rows) for i in range(len(heads))]
+    cells = [[ind(x, 2) if isinstance(h, Rupees) and isinstance(x, (int, float)) else x for h, x in zip(heads, row)] for row in rows]
+    L.fit(heads, cells)
+    L.table(heads, cells, align=["R" if x else "L" for x in right])
     return Response(L.build(), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}.pdf"'})
