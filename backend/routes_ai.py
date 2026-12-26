@@ -298,7 +298,7 @@ async def t_whoami(ctx: Ctx, a):
 
 async def t_overview(ctx: Ctx, a):
     out = {}
-    for key, path, params in (("dashboard", "/api/dashboard", None), ("approvals", "/api/approvals/inbox", None),
+    for key, path, params in (("dashboard", "/api/dashboard", {"numbers": "all"}), ("approvals", "/api/approvals/inbox", None),
                               ("expiring_30_days", "/api/calendar/expiries", {"days": 30})):
         try:
             out[key] = await ctx.api("GET", path, params)

@@ -6,7 +6,7 @@ from fastapi.responses import Response
 import engine as ENG
 import registry as REG
 from catalog import label_of
-from core import now, db, require, staff_user, can, today_ist, now_iso, new_id, get_settings, audit, REQ_BRANCH, ist_range, many
+from core import now, db, require, staff_user, can, today_ist, now_iso, new_id, get_settings, audit, REQ_BRANCH, ist_range, many, branch_filter
 from hooks import num
 from routes_ops import project_numbers, planned_percent, receivables, payables, balances, expiries, profit, scope, branch_projects
 from routes_entities import cell_text, csv_file, xlsx
@@ -126,11 +126,60 @@ async def home_projects(user, limit=6):
     return out[:limit]
 
 
+async def all_numbers(user):
+    """The numbers in the `overview` tool for AI agents. The group's HQ app picks them out by key and by place in this list, so they keep
+    both whatever the home screen shows. New ones go at the end."""
+    role, t = user["role"], today_ist()
+    today, in7, in30 = t.isoformat(), (t + timedelta(days=7)).isoformat(), (t + timedelta(days=30)).isoformat()
+    month = ist_range(t.replace(day=1).isoformat(), today)
+    live = {"status": {"$in": ["mobilising", "in_progress", "testing"]}}
+    open_ = {"status": {"$nin": ["resolved", "closed"]}}
+    follow = {"next_follow_up": {"$lte": today + "T23:59"}}
+    boss = [("new_leads", "New leads (7 days)", "leads", {"created_at": ist_range((t - timedelta(days=6)).isoformat(), today)}),
+            ("open_projects", "Live projects", "projects", live), ("approvals", "Waiting for approval", "approvals", {"status": "pending", **branch_filter(user)}),
+            ("open_tickets", "Open service requests", "tickets", open_)]
+    bids = [("boq", "Estimates in draft", "boqs", {"status": "draft"}), ("tenders", "Tenders in preparation", "tenders", {"status": {"$in": ["identified", "preparing"]}}),
+            ("bg", "BGs expiring (30 days)", "bank_guarantees", {"status": "active", "valid_until": {"$lte": in30}})]
+    site = [("projects", "My live projects", "projects", live), ("dpr", "Daily reports today", "dprs", {"date": today}), ("snags", "Open snags", "snags", {"status": "open"}),
+            ("permits", "Active permits", "permits", {"status": "active"})]
+    service = [("open", "Open requests", "tickets", open_), ("breach", "Past target", "tickets", {"sla_breached": True, **open_}),
+               ("visits", "Visits this week", "pm_jobs", {"status": "scheduled", "scheduled_on": {"$lte": in7}})]
+    counted = {
+        "super_admin": boss, "director": boss, "branch_manager": boss, "auditor": boss, "estimator": bids, "tender_exec": bids,
+        "project_manager": site, "site_engineer": site, "service_manager": service, "technician": service,
+        "sales": [("my_new", "My new leads", "leads", {"stage": "new"}), ("follow", "Follow-ups due", "leads", {**follow, "stage": {"$nin": ["won", "lost"]}}),
+                  ("quoted", "Quoted", "leads", {"stage": {"$in": ["quoted", "negotiation"]}}), ("won_m", "Won this month", "leads", {"stage": "won", "won_at": month})],
+        "liaison": [("open", "Open applications", "liaisons", {"stage": {"$nin": ["energised", "closed"]}}),
+                    ("follow", "Follow-ups due", "liaisons", {**follow, "stage": {"$nin": ["energised", "closed"]}})],
+        "qaqc": [("ncr", "Open NCRs", "ncrs", {"status": {"$ne": "closed"}}), ("cal", "Instruments due for calibration (30 days)", "instruments", {"calibration_due": {"$lte": in30}}),
+                 ("draft", "Test reports to issue", "test_reports", {"status": "draft"})],
+        "safety": [("permits", "Active permits", "permits", {"status": "active"}), ("req", "Permits to approve", "permits", {"status": "requested"}),
+                   ("inc", "Open incidents", "incidents", {"status": {"$ne": "closed"}})],
+        "purchase": [("pr", "Approved requests to buy", "purchase_requests", {"status": "approved"}),
+                     ("po", "POs awaiting delivery", "purchase_orders", {"status": {"$in": ["sent", "partly_received"]}}),
+                     ("vreg", "New vendor registrations", "vendor_registrations", {"status": "new"})],
+        "store": [("grn", "GRNs to post", "grns", {"status": "draft"}), ("transit", "Transfers in transit", "material_moves", {"status": "in_transit"}),
+                  ("drums", "Cable drums at site", "cable_drums", {"status": "at_site"})],
+        "accounts": [("pending", "Payments to confirm", "receipts", {"status": "pending"}), ("bills", "Vendor bills to verify", "vendor_bills", {"status": "draft"})],
+        "hr": [("leave", "Leave requests", "leaves", {"status": "pending_approval"}), ("flags", "Attendance flags today", "attendance", {"date": today, "flag": {"$nin": ["", None]}}),
+               ("apps", "New job applications", "job_applications", {"status": "new"})],
+        "marketing": [("leads_m", "Leads this month", "leads", {"created_at": month}), ("posts", "Scheduled posts", "insights", {"status": "scheduled"})],
+    }
+    k = [kpi(key, label, await cnt(coll, user, q)) for key, label, coll, q in counted.get(role, [])]
+    if role == "accounts":
+        k = [kpi("overdue", "Overdue receivables", (await receivables(user))["overdue"], fmt="inr"), kpi("cash", "Cash & bank", (await balances(user))["total"], fmt="inr")] + k
+    elif counted.get(role) is boss and can(user, "finance", "r"):
+        k.append(kpi("overdue", "Overdue receivables", (await receivables(user))["overdue"], fmt="inr"))
+    have = {x["key"] for x in k}
+    return k + [x for x in await home_numbers(user) if x["key"] not in have]
+
+
 @router.get("/dashboard")
-async def dashboard(user=Depends(staff_user)):
+async def dashboard(user=Depends(staff_user), numbers: str = ""):
     todo = await todo_for(user)
     waiting = await waiting_approvals(user)
-    return {"todo": todo[:24], "todo_total": sum(x["n"] for x in todo), "kpis": (await home_numbers(user))[:4], "projects": await home_projects(user),
+    return {"todo": todo[:24], "todo_total": sum(x["n"] for x in todo), "projects": await home_projects(user),
+            "kpis": await all_numbers(user) if numbers == "all" else (await home_numbers(user))[:4],
             "approvals": [{"id": a["id"], "title": a["title"], "amount": a.get("amount"), "at": a["created_at"], "doc_entity": a["doc_entity"], "doc_id": a["doc_id"]} for a in waiting]}
 
 
