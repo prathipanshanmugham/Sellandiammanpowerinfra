@@ -10,7 +10,6 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response, HTMLResponse, RedirectResponse
 
 from calc import engine as CALC
-from catalog import label_of
 from core import db, get_settings, SITE_URL, today_ist
 
 router = APIRouter()

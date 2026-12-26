@@ -4,17 +4,18 @@ import os
 import re
 import secrets
 import hashlib
-from datetime import datetime, timedelta, date
-from fastapi import APIRouter, Request, HTTPException, UploadFile, File, Query, Depends
+from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, Request, HTTPException, UploadFile, File, Query
 from fastapi.responses import Response, RedirectResponse
 from pydantic import BaseModel
 
 import engine as ENG
 from calc import engine as CALC
+from statutory import valid_gstin
 from catalog import OPTIONS, label_of
 from core import (db, now, now_iso, new_id, today_ist, normalize_phone, normalize_email, rate_limit, client_ip, audit, notify_roles,
-                  get_settings, save_upload, sign_file, send_whatsapp, send_email, IST, SITE_URL, D)
-from pdf import Letterhead, ind
+                  get_settings, save_upload, sign_file, send_whatsapp, send_email, IST)
+from pdf import Letterhead, ind, plain
 
 router = APIRouter()
 TURNSTILE_SECRET = os.environ.get("TURNSTILE_SECRET", "")
@@ -412,6 +413,8 @@ async def survey_booking(body: BookingIn, request: Request):
         raise HTTPException(409, "That slot was just taken — please pick another")
     body.form = "survey_booking"
     res = await intake(body, request)
+    if not res.get("lead_id"):  # caught by the spam trap: answer politely, book nothing
+        return {"ok": True, "reference": res["reference"], "when": body.slot, "engineer": None, "ics": None}
     # pick the engineer with the fewest surveys that day
     engineers = await db.users.find({"role": {"$in": ["sales", "estimator", "project_manager"]}, "active": True, "takes_surveys": {"$ne": False}}, {"_id": 0, "id": 1, "name": 1}).to_list(50)
     load = {}
@@ -437,8 +440,7 @@ async def ics(token: str):
     if not sv:
         raise HTTPException(404, "Not found")
     start = datetime.fromisoformat(sv["scheduled_at"]).replace(tzinfo=IST)
-    fmt = lambda x: x.astimezone().strftime("%Y%m%dT%H%M%SZ") if False else x.astimezone(tz=None).strftime("%Y%m%dT%H%M%S")  # noqa: E731
-    utc = lambda x: x.astimezone(tz=__import__("datetime").timezone.utc).strftime("%Y%m%dT%H%M%SZ")  # noqa: E731
+    utc = lambda x: x.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")  # noqa: E731
     body = "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sellandiamman Power Infra//Survey//EN", "BEGIN:VEVENT",
                         f"UID:{sv['id']}@sellandiammanpowerinfra", f"DTSTAMP:{utc(now())}", f"DTSTART:{utc(start)}", f"DTEND:{utc(start + timedelta(hours=1))}",
                         f"SUMMARY:Site survey — Sellandiamman Power Infra ({sv.get('code')})", f"LOCATION:{(sv.get('address') or '').replace(',', ' ')}",
@@ -485,6 +487,8 @@ async def calc_lead(slug: str, body: CalcLeadIn, request: Request):
     if not body.message:
         body.message = f"{res['title']}: {res['verdict']}" + (" — wants an engineer to check this." if body.want == "review" else "")
     out = await intake(body, request)
+    if not out.get("lead_id"):
+        return {"ok": True, "reference": out["reference"], "pdf": None}
     await db.calc_runs.insert_one({"id": new_id(), "slug": slug, "at": now_iso(), "lead": True})
     token = sign_file(f"calc:{out['lead_id']}", minutes=60 * 24 * 30)
     return {"ok": True, "reference": out["reference"], "pdf": f"/api/public/calc-report/{token}"}
@@ -507,18 +511,14 @@ async def calc_report(token: str):
 
 
 def fmt_val(it):
-    v = it.get("value")
+    v, unit = it.get("value"), it.get("unit") or ""
     if isinstance(v, (int, float)):
         f = it.get("fmt")
-        if f == "inr":
-            v = "Rs. " + ind(v, 0)
-        elif f == "int":
-            v = ind(v, 0)
-        elif f in ("1dp", "2dp", "3dp", "4dp"):
-            v = ind(v, int(f[0]))
-        else:
-            v = ind(v, 2).rstrip("0").rstrip(".")
-    return f"{v} {it.get('unit') or ''}".strip().replace("₹", "Rs.")
+        v = ind(v, 0) if f in ("inr", "int") else plain(v, int(f[0])) if f in ("1dp", "2dp", "3dp", "4dp") else plain(v)
+        if f == "inr" or unit.startswith("₹"):  # ₹9.28 per kWh, not 9.28 ₹/kWh
+            v, unit = f"₹{v}", unit.lstrip("₹").strip()
+            return f"{v}{unit}" if unit.startswith("/") else f"{v} {unit}".strip()
+    return f"{v} {unit}".strip()
 
 
 def calc_pdf(res, s, lead=None):
@@ -527,40 +527,52 @@ def calc_pdf(res, s, lead=None):
         L.meta([("Prepared for", lead.get("name")), ("Company", lead.get("company")), ("Phone", lead.get("phone")), ("Reference", lead.get("code"))])
     hl = res["headline"]
     L.h(f"{hl.get('label')}: {fmt_val(hl)}" + (f" ({hl['sub']})" if hl.get("sub") else ""))
-    L.p(res.get("verdict", "").replace("₹", "Rs. "))
+    L.p(res.get("verdict", ""))
     spec = CALC.SPEC[res["slug"]]
-    rows = []
+
+    def said(f, v):
+        if f["t"] == "series":
+            return ", ".join(plain(x) for x in v or [])
+        if f["t"] == "select":
+            opts = f.get("opts") or CALC.options_from(f.get("opts_from"), CALC.merged_constants())
+            return next((o["label"] for o in opts if o["value"] == v), v)
+        if f["t"] == "bool":
+            return "Yes" if v else "No"
+        return v
+    rows, lists = [], []
     for f in spec["inputs"]:
         v = res["inputs"].get(f["k"])
-        if f["t"] == "lines":
-            v = f"{len(v or [])} lines"
-        elif f["t"] == "series":
-            v = ", ".join(f"{x:g}" for x in v or [])
-        elif f["t"] == "select":
-            opts = f.get("opts") or CALC.options_from(f.get("opts_from"), CALC.merged_constants())
-            v = next((o["label"] for o in opts if o["value"] == v), v)
-        elif f["t"] == "bool":
-            v = "Yes" if v else "No"
-        if v in (None, ""):
+        if not CALC.shown(f, res["inputs"]):  # a box that doesn't apply to what was chosen
             continue
-        rows.append([f["l"], f"{v} {f.get('unit') or ''}".strip()])
+        if f["t"] == "lines":
+            lists.append((f["l"], [c["l"] for c in f["fields"]], [[plain(said(c, r.get(c["k"]))) if r.get(c["k"]) not in (None, "") else "" for c in f["fields"]] for r in v or []]))
+            continue
+        v = said(f, v)
+        if v not in (None, ""):
+            rows.append([f["l"], fmt_val({"value": v, "unit": f.get("unit")})])
     L.h("Inputs")
-    L.table(["Input", "Value"], rows, widths=[55, 45])
+    if rows:
+        L.table(["Input", "Value"], rows, widths=[55, 45])
+    for title, cols, lines in lists:
+        if lines:
+            L.h(title)
+            L.table(cols, lines)
     if res.get("items"):
         L.h("Results")
         L.table(["Result", "Value"], [[it["label"], fmt_val(it)] for it in res["items"]], widths=[55, 45])
     if res.get("table"):
         L.h(res["table"].get("title") or "Details")
-        L.table(res["table"]["columns"], [[ind(c, 2).rstrip("0").rstrip(".") if isinstance(c, float) else str(c) for c in r] for r in res["table"]["rows"]])
+        L.table(res["table"]["columns"], [[plain(c) for c in r] for r in res["table"]["rows"]])
     if res.get("checklist"):
         L.h("Documents")
         L.table(["#", "Document"], [[n + 1, x] for n, x in enumerate(res["checklist"])], widths=[8, 92])
     if res.get("steps"):
         L.h("How this is worked out")
-        L.table(["Step", "Formula", "Value"], [[st["label"], st["formula"], f"{st['value']} {st.get('unit') or ''}"] for st in res["steps"]], widths=[28, 50, 22])
+        L.table(["Step", "Formula", "Value"], [[st["label"], st["formula"], fmt_val(st)] for st in res["steps"]], widths=[28, 50, 22])
     for n in res.get("notes") or []:
-        L.p("• " + n.replace("₹", "Rs. "), "small")
-    L.p(f"Basis: {res['basis']}. Rates as of {res.get('rates_as_of')}.", "small")
+        L.p("• " + n, "small")
+    as_of = res.get("rates_as_of")
+    L.p(f"Basis: {res['basis']}." + (f" Rates as of {as_of}." if as_of else ""), "small")
     L.p("This result is indicative only. Final design must be done and signed by a licensed electrical engineer. "
         "Sellandiamman Power Infra can check this for you — call or WhatsApp us.", "small")
     return L.build()
@@ -668,8 +680,8 @@ async def vendor_registration(body: VendorRegIn, request: Request):
         return {"ok": True}
     if not body.consent:
         raise HTTPException(422, "Please tick the consent box")
-    if body.gstin and not re.fullmatch(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]", body.gstin.strip().upper()):
-        raise HTTPException(422, "GSTIN doesn't look right (15 characters)")
+    if body.gstin and not valid_gstin(body.gstin.strip().upper()):
+        raise HTTPException(422, "Check the GSTIN: 15 characters, and the last one must match the rest")
     await ENG.create_record("vendor_registrations", None, {"company": body.company.strip()[:120], "vtype": body.vtype if body.vtype in ("supplier", "subcontractor", "labour_contractor", "transporter") else "supplier",
                                                            "trade": body.trade, "gstin": (body.gstin or "").strip().upper() or None, "contact_person": body.contact_person,
                                                            "phone": normalize_phone(body.phone), "email": normalize_email(body.email) or None, "town": body.town,
@@ -689,6 +701,8 @@ async def emergency(body: EmergencyIn, request: Request):
     body.form = "emergency"
     body.consent = True
     res = await intake(body, request)
+    if not res.get("lead_id"):
+        return {"ok": True, "reference": res["reference"]}
     lead = await db.leads.find_one({"id": res["lead_id"]}, {"_id": 0})
     t = await ENG.create_record("tickets", None, {"account_id": lead.get("account_id"), "channel": "website", "category": "breakdown", "priority": "urgent",
                                                   "title": f"Breakdown: {body.equipment or body.service or 'electrical'} at {body.town or body.company or body.name}",

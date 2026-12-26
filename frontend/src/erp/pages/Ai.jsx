@@ -69,7 +69,7 @@ function AgentCard({ a, writable, onEdit, onToggle, onRotate, onRevoke, onLog })
           <span className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md", a.status === "active" ? "bg-ink text-signal-bright" : "bg-fg/[.06] text-muted")}><Bot className="h-5 w-5" /></span>
           <div className="min-w-0">
             <h3 className="break-words font-sans text-[16px] font-semibold leading-snug">{a.name}</h3>
-            <p className="text-sm text-muted">Works as {a.user_name || "a removed login"}{a.user_role_label ? ` · ${a.user_role_label}` : ""}{a.user_active === false ? " (login switched off)" : ""}</p>
+            <p className="text-sm text-muted">Works as {a.user_name || "a removed login"}{a.user_role_label ? `, ${a.user_role_label}` : ""}{a.user_active === false ? " (login switched off)" : ""}</p>
           </div>
         </div>
         <Badge tone={tone} dot>{label}</Badge>

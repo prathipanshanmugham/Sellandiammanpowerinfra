@@ -1,9 +1,15 @@
 // Icons named in the registry, site content and calculator specs (explicit, so the bundle only carries these).
 import {
-  Activity, Anchor, Bot, ArrowLeftRight, ArrowRightLeft, AudioWaveform, BadgeAlert, BadgeCheck, BadgeIndianRupee, Banknote, BatteryCharging, BookOpen, Box, Boxes, Briefcase, BriefcaseBusiness, Building2, Cable, Calculator, CalendarCheck, CalendarCheck2, CalendarClock, CalendarRange, CalendarX, Circle, CircleHelp, ClipboardCheck, ClipboardList, ClipboardPen, CloudLightning, Cog, Construction, Contact, Cpu, Cylinder, Download, Factory, File, FileBadge, FileCheck2, FileCog, FileLock2, FilePenLine, FileSpreadsheet, FileText, FileUser, Flame, FolderCheck, Fuel, Gauge, GitCompare, GitPullRequestArrow, GraduationCap, HandCoins, Handshake, HardHat, IdCard, Images, Inbox, Lamp, LampCeiling, Landmark, Leaf, LifeBuoy, ListChecks, ListPlus, ListTodo, Mails, Map, MapPinCheck, Megaphone, MessageSquareReply, Newspaper, NotebookPen, OctagonAlert, Package, PackageCheck, PackageOpen, PencilRuler, PhoneCall, PiggyBank, Plug, PlugZap, QrCode, Quote, Receipt, ReceiptIndianRupee, Route, Ruler, Scale, ScanBarcode, Server, ShieldAlert, ShieldCheck, ShoppingCart, Sigma, Siren, SlidersHorizontal, SquareCheck, Stamp, Sun, Timer, ToggleRight, TrendingDown, Truck, Undo2, UserCheck, UserPlus, UsersRound, Wallet, Warehouse, Wrench, Zap,
+  Activity, Anchor, ArrowLeftRight, ArrowRightLeft, AudioWaveform, BadgeAlert, BadgeCheck, BadgeIndianRupee, Banknote, BatteryCharging, BookOpen, Bot, Box, Boxes, Briefcase, BriefcaseBusiness, Building2, Cable, Calculator, CalendarCheck, CalendarCheck2, CalendarClock, CalendarRange, CalendarX, Circle, CircleHelp, ClipboardCheck, ClipboardList, ClipboardPen, CloudLightning, Cog, Construction, Contact, Cpu, Cylinder, Download, Factory, File, FileBadge, FileCheck2, FileCog, FileInput, FileLock2, FilePenLine, FileSignature, FileSpreadsheet, FileText, FileUser, Flame, FolderCheck, Fuel, Gauge, Gavel, GitCompare, GitPullRequestArrow, GraduationCap, HandCoins, Handshake, HardHat, House, IdCard, Images, Inbox, IndianRupee, KeyRound, Lamp, LampCeiling, Landmark, Leaf, LifeBuoy, ListChecks, ListPlus, ListTodo, Mails, Map, MapPinCheck, Megaphone, MessageSquareReply, Newspaper, NotebookPen, OctagonAlert, Package, PackageCheck, PackageOpen, PackagePlus, PencilRuler, PhoneCall, PiggyBank, Plug, PlugZap, QrCode, Quote, Receipt, ReceiptIndianRupee, Route, Ruler, Scale, ScanBarcode, Server, ShieldAlert, ShieldCheck, ShoppingCart, Sigma, Siren, SlidersHorizontal, SquareCheck, Stamp, Sun, Timer, ToggleRight, TrendingDown, Truck, Undo2, UserCheck, UserPlus, UsersRound, Wallet, Warehouse, Wrench, Zap,
 } from "lucide-react";
 
 export const ICONS = {
+  "file-signature": FileSignature,
+  "package-plus": PackagePlus,
+  "file-input": FileInput,
+  "indian-rupee": IndianRupee,
+  "key-round": KeyRound,
+  "gavel": Gavel,
   "activity": Activity,
   "anchor": Anchor,
   "arrow-left-right": ArrowLeftRight,
@@ -59,6 +65,7 @@ export const ICONS = {
   "hand-coins": HandCoins,
   "handshake": Handshake,
   "hard-hat": HardHat,
+  "house": House,
   "id-card": IdCard,
   "images": Images,
   "inbox": Inbox,

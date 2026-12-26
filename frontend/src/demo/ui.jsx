@@ -64,7 +64,7 @@ export function DemoPicker({ staff }) {
   return (
     <div className="rounded-xl border border-signal/60 bg-signal-soft/60 p-4">
       <p className="text-sm font-semibold">Preview: sign in with one tap</p>
-      <p className="mt-0.5 text-xs text-ink/80">{staff ? "Every role sees its own menu and permissions. Switch roles any time from the blue bar at the top." : "Each portal shows only that customer's or partner's records."}</p>
+      <p className="mt-0.5 text-xs text-ink/80">{staff ? "Every role sees its own menu and permissions. Switch roles any time from the yellow bar at the top." : "Each portal shows only that customer's or partner's records."}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {list.map(([k, l]) => (
           <button key={k} type="button" onClick={() => go(k)} className="flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-2.5 py-2 text-left text-[14px] font-medium hover:border-ink/40"><LogIn className="h-3.5 w-3.5 shrink-0 text-ink/75" />{l}</button>

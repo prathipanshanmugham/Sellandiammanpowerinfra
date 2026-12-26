@@ -598,7 +598,8 @@
      "unit": "%",
      "def": 60,
      "min": 1,
-     "max": 120
+     "max": 120,
+     "help": "Average over the whole year, as a share of the rating."
     },
     {
      "k": "hours",
@@ -864,7 +865,7 @@
    "icon": "sun",
    "title": "Solar rooftop sizing & savings",
    "summary": "System size from your consumption and roof, yearly generation, savings and payback.",
-   "basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+   "basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
    "inputs": [
     {
      "k": "monthly_units",
@@ -913,29 +914,71 @@
      "k": "metering",
      "l": "Metering",
      "t": "select",
-     "def": "net",
+     "def": "feed_in",
      "opts": [
       {
+       "value": "feed_in",
+       "label": "Net feed-in (industry, shops, offices)"
+      },
+      {
        "value": "net",
-       "label": "Net metering / self use"
+       "label": "Net metering (homes)"
       },
       {
        "value": "gross",
-       "label": "Gross metering (export)"
+       "label": "Gross metering (send everything out)"
       }
      ]
     },
     {
+     "k": "self_use",
+     "l": "Used in your building as it is made",
+     "t": "number",
+     "unit": "%",
+     "def": 85,
+     "min": 0,
+     "max": 100,
+     "show": {
+      "metering": "feed_in"
+     },
+     "help": "The rest goes out to the grid. A factory closed on Sundays sends out about 15%."
+    },
+    {
      "k": "export_rate",
-     "l": "Export rate (gross metering)",
+     "l": "Rate paid for units sent out",
      "t": "number",
      "unit": "₹/kWh",
      "def": 3.1,
      "min": 0,
-     "show": {
-      "metering": "gross"
+     "max": 100,
+     "show_in": {
+      "metering": [
+       "feed_in",
+       "gross"
+      ]
+     }
+    },
+    {
+     "k": "network_charge",
+     "l": "Network charge on units made",
+     "t": "number",
+     "unit": "₹/kWh",
+     "def": 0.8,
+     "min": 0,
+     "max": 20,
+     "show_in": {
+      "metering": [
+       "feed_in",
+       "net"
+      ]
      },
-     "max": 100
+     "help": "Industries on LT IIIB ₹0.80, other LT ₹1.59, HT ₹1.04. Homes ₹0.32 up to 10 kW, ₹1.19 above.",
+     "def_by": {
+      "metering": {
+       "feed_in": 0.8,
+       "net": 0.32
+      }
+     }
     },
     {
      "k": "cost_per_kwp",
@@ -1801,7 +1844,7 @@
    "icon": "leaf",
    "title": "Energy savings",
    "summary": "LED retrofit, VFDs on pumps and fans, and efficient motors: kWh, rupees, payback and CO₂.",
-   "basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+   "basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
    "inputs": [
     {
      "k": "measure",
@@ -1884,6 +1927,19 @@
      "show": {
       "measure": "vfd"
      }
+    },
+    {
+     "k": "static_head",
+     "l": "Height lifted, as a share of total head",
+     "t": "number",
+     "unit": "%",
+     "def": 0,
+     "min": 0,
+     "max": 95,
+     "show": {
+      "measure": "vfd"
+     },
+     "help": "0 for fans and closed loops. For a pump filling an overhead tank: height ÷ total head, often 50 to 80%."
     },
     {
      "k": "load_pct",

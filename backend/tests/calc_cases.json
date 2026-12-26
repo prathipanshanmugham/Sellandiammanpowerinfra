@@ -167,7 +167,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -295,7 +295,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -421,7 +421,7 @@
 "pf": 0.9,
 "growth": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -584,7 +584,7 @@
 "pf": 0.92,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -723,7 +723,7 @@
 "pf": 1.0,
 "growth": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -732,28 +732,28 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr"
 },
-"status": "ok",
-"verdict": "HT saves about ₹2.68 lakh a year; the substation pays back in 4.5 years.",
+"status": "warn",
+"verdict": "HT saves about ₹1.38 lakh a year; the substation pays back in 8.7 years.",
 "items": [
 {
 "label": "LT yearly bill",
-"value": 5492388.0,
+"value": 5367648.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "HT yearly bill",
-"value": 5224859.0,
+"value": 5229535.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -766,10 +766,9 @@
 },
 {
 "label": "Payback",
-"value": 4.5,
+"value": 8.7,
 "unit": "years",
-"fmt": "1dp",
-"tone": "good"
+"fmt": "1dp"
 }
 ],
 "table": {
@@ -783,7 +782,7 @@
 [
 "Energy",
 330000.0,
-302728.0
+303075.0
 ],
 [
 "Fixed / demand charges",
@@ -792,8 +791,8 @@
 ],
 [
 "Time-of-day (peak +, night −)",
-23100.0,
-21191.0
+13200.0,
+21215.0
 ],
 [
 "PF penalty",
@@ -802,8 +801,8 @@
 ],
 [
 "Electricity tax",
-17655.0,
-16196.0
+17160.0,
+16215.0
 ],
 [
 "Meter rent",
@@ -812,13 +811,13 @@
 ],
 [
 "Monthly total",
-457699.0,
-435405.0
+447304.0,
+435795.0
 ],
 [
 "Yearly total",
-5492388.0,
-5224859.0
+5367648.0,
+5229535.0
 ]
 ]
 },
@@ -826,7 +825,7 @@
 {
 "label": "LT monthly bill",
 "formula": "energy + ToD + fixed (per kW slab) + PF penalty + tax",
-"value": 457699.0,
+"value": 447304.0,
 "unit": "₹"
 },
 {
@@ -836,28 +835,28 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.292²) W × 720 h",
-"value": 364.0,
+"formula": "(300 + 2400 × 0.75² × loss factor 0.2) W × 720 h",
+"value": 410.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 435405.0,
+"value": 435795.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹12,00,000 ÷ ₹2,67,529 per year",
-"value": 4.5,
+"formula": "₹12,00,000 ÷ ₹1,38,113 per year",
+"value": 8.7,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -871,7 +870,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -882,7 +881,7 @@
 "result": {
 "headline": {
 "label": "HT yearly bill",
-"value": 5443595.0,
+"value": 5448231.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -891,7 +890,7 @@
 "items": [
 {
 "label": "HT yearly bill",
-"value": 5443595.0,
+"value": 5448231.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -913,7 +912,7 @@
 [
 "Energy",
 "—",
-302717.0
+303061.0
 ],
 [
 "Fixed / demand charges",
@@ -923,7 +922,7 @@
 [
 "Time-of-day (peak +, night −)",
 "—",
-21190.0
+21214.0
 ],
 [
 "PF penalty",
@@ -933,7 +932,7 @@
 [
 "Electricity tax",
 "—",
-16195.0
+16214.0
 ],
 [
 "Meter rent",
@@ -943,12 +942,12 @@
 [
 "Monthly total",
 "—",
-453633.0
+454019.0
 ],
 [
 "Yearly total",
 "—",
-5443595.0
+5448231.0
 ]
 ]
 },
@@ -960,22 +959,22 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(350 + 2800 × 0.234²) W × 720 h",
-"value": 362.0,
+"formula": "(350 + 2800 × 0.72² × loss factor 0.149) W × 720 h",
+"value": 408.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 453633.0,
+"value": 454019.0,
 "unit": "₹"
 }
 ],
 "notes": [
 "Substation cost: typical 250 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -989,7 +988,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1003,28 +1002,28 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 418094.0,
+"value": 352698.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "HT saves about ₹4.18 lakh a year; the substation pays back in 2.3 years.",
+"verdict": "HT saves about ₹3.53 lakh a year; the substation pays back in 2.7 years.",
 "items": [
 {
 "label": "LT yearly bill",
-"value": 7099929.0,
+"value": 7037559.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "HT yearly bill",
-"value": 6681835.0,
+"value": 6684861.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 418094.0,
+"value": 352698.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -1037,7 +1036,7 @@
 },
 {
 "label": "Payback",
-"value": 2.3,
+"value": 2.7,
 "unit": "years",
 "fmt": "1dp",
 "tone": "good"
@@ -1054,7 +1053,7 @@
 [
 "Energy",
 495000.0,
-454650.0
+454889.0
 ],
 [
 "Fixed / demand charges",
@@ -1063,8 +1062,8 @@
 ],
 [
 "Time-of-day (peak +, night −)",
-2475.0,
-2273.0
+-2475.0,
+2274.0
 ],
 [
 "PF penalty",
@@ -1073,8 +1072,8 @@
 ],
 [
 "Electricity tax",
-24874.0,
-22846.0
+24626.0,
+22858.0
 ],
 [
 "Meter rent",
@@ -1083,13 +1082,13 @@
 ],
 [
 "Monthly total",
-591661.0,
-556820.0
+586463.0,
+557072.0
 ],
 [
 "Yearly total",
-7099929.0,
-6681835.0
+7037559.0,
+6684861.0
 ]
 ]
 },
@@ -1097,7 +1096,7 @@
 {
 "label": "LT monthly bill",
 "formula": "energy + ToD + fixed (per kW slab) + PF penalty + tax",
-"value": 591661.0,
+"value": 586463.0,
 "unit": "₹"
 },
 {
@@ -1107,28 +1106,28 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(260 + 2000 × 0.548²) W × 720 h",
-"value": 620.0,
+"formula": "(260 + 2000 × 0.75² × loss factor 0.574) W × 720 h",
+"value": 652.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 556820.0,
+"value": 557072.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹9,60,000 ÷ ₹4,18,094 per year",
-"value": 2.3,
+"formula": "₹9,60,000 ÷ ₹3,52,698 per year",
+"value": 2.7,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 160 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -1142,7 +1141,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1155,12 +1154,12 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 286626.0,
+"value": 282008.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "HT saves about ₹2.87 lakh a year; the substation pays back in 4.2 years.",
+"verdict": "HT saves about ₹2.82 lakh a year; the substation pays back in 4.3 years.",
 "items": [
 {
 "label": "LT yearly bill",
@@ -1170,13 +1169,13 @@
 },
 {
 "label": "HT yearly bill",
-"value": 4910349.0,
+"value": 4914967.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 286626.0,
+"value": 282008.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -1189,7 +1188,7 @@
 },
 {
 "label": "Payback",
-"value": 4.2,
+"value": 4.3,
 "unit": "years",
 "fmt": "1dp",
 "tone": "good"
@@ -1206,7 +1205,7 @@
 [
 "Energy",
 313500.0,
-284812.0
+285154.0
 ],
 [
 "Fixed / demand charges",
@@ -1216,7 +1215,7 @@
 [
 "Time-of-day (peak +, night −)",
 21945.0,
-19937.0
+19961.0
 ],
 [
 "PF penalty",
@@ -1226,7 +1225,7 @@
 [
 "Electricity tax",
 16772.0,
-15237.0
+15256.0
 ],
 [
 "Meter rent",
@@ -1236,12 +1235,12 @@
 [
 "Monthly total",
 433081.0,
-409196.0
+409581.0
 ],
 [
 "Yearly total",
 5196975.0,
-4910349.0
+4914967.0
 ]
 ]
 },
@@ -1259,26 +1258,26 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.219²) W × 720 h",
-"value": 299.0,
+"formula": "(300 + 2400 × 0.7² × loss factor 0.141) W × 720 h",
+"value": 336.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 409196.0,
+"value": 409581.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹12,00,000 ÷ ₹2,86,626 per year",
-"value": 4.2,
+"formula": "₹12,00,000 ÷ ₹2,82,008 per year",
+"value": 4.3,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -1294,7 +1293,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1307,28 +1306,28 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 712416.0,
+"value": 430208.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "HT saves about ₹7.12 lakh a year; the substation pays back in 2.1 years.",
+"verdict": "HT saves about ₹4.3 lakh a year; the substation pays back in 3.5 years.",
 "items": [
 {
 "label": "LT yearly bill",
-"value": 11017233.0,
+"value": 10736568.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "HT yearly bill",
-"value": 10304817.0,
+"value": 10306360.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 712416.0,
+"value": 430208.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -1341,7 +1340,7 @@
 },
 {
 "label": "Payback",
-"value": 2.1,
+"value": 3.5,
 "unit": "years",
 "fmt": "1dp",
 "tone": "good"
@@ -1358,7 +1357,7 @@
 [
 "Energy",
 742500.0,
-682229.0
+682344.0
 ],
 [
 "Fixed / demand charges",
@@ -1367,8 +1366,8 @@
 ],
 [
 "Time-of-day (peak +, night −)",
-51975.0,
-47756.0
+29700.0,
+47764.0
 ],
 [
 "PF penalty",
@@ -1377,8 +1376,8 @@
 ],
 [
 "Electricity tax",
-39724.0,
-36499.0
+38610.0,
+36505.0
 ],
 [
 "Meter rent",
@@ -1387,13 +1386,13 @@
 ],
 [
 "Monthly total",
-918103.0,
-858735.0
+894714.0,
+858863.0
 ],
 [
 "Yearly total",
-11017233.0,
-10304817.0
+10736568.0,
+10306360.0
 ]
 ]
 },
@@ -1401,7 +1400,7 @@
 {
 "label": "LT monthly bill",
 "formula": "energy + ToD + fixed (per kW slab) + PF penalty + tax",
-"value": 918103.0,
+"value": 894714.0,
 "unit": "₹"
 },
 {
@@ -1411,28 +1410,28 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.658²) W × 720 h",
-"value": 964.0,
+"formula": "(300 + 2400 × 0.725² × loss factor 0.84) W × 720 h",
+"value": 979.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 858735.0,
+"value": 858863.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹15,00,000 ÷ ₹7,12,416 per year",
-"value": 2.1,
+"formula": "₹15,00,000 ÷ ₹4,30,208 per year",
+"value": 3.5,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: your figure.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -1446,7 +1445,7 @@
 "pf": 0.95,
 "substation_cost": 1500000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1522,7 +1521,7 @@
 },
 "steps": [],
 "notes": [
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1538,7 +1537,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1622,7 +1621,7 @@
 "notes": [
 "Demand exceeded the contract demand by 10 kVA — excess is charged at 2× the rate.",
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1638,7 +1637,7 @@
 "tod_meter": true,
 "pf": 0.84
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1651,22 +1650,22 @@
 "result": {
 "headline": {
 "label": "Estimated monthly bill",
-"value": 95795.0,
+"value": 93456.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "About ₹10.64 per unit all-in.",
+"verdict": "About ₹10.38 per unit all-in.",
 "items": [
 {
 "label": "Monthly bill",
-"value": 95795.0,
+"value": 93456.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Average cost per unit",
-"value": 10.64,
+"value": 10.38,
 "unit": "₹/kWh",
 "fmt": "2dp"
 }
@@ -1686,8 +1685,8 @@
 ],
 [
 "Time-of-day",
-"peak +25% on 30%, night −5% on 10%",
-5198.0
+"peak +15% on 30%, night −5% on 10%",
+2970.0
 ],
 [
 "Fixed charges",
@@ -1702,19 +1701,19 @@
 [
 "Electricity tax",
 "5% of energy + ToD",
-3972.0
+3861.0
 ],
 [
 "Total",
 "",
-95795.0
+93456.0
 ]
 ]
 },
 "steps": [],
 "notes": [
-"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1730,7 +1729,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1806,7 +1805,7 @@
 "steps": [],
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1822,7 +1821,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1904,7 +1903,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1920,7 +1919,7 @@
 "tod_meter": true,
 "pf": 0.72
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2109,7 +2108,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2300,7 +2299,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2424,7 +2423,7 @@
 ],
 "tariff": "HT_III"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2556,7 +2555,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2747,7 +2746,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2836,7 +2835,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2928,7 +2927,7 @@
 "voltage": "22kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3020,7 +3019,7 @@
 "voltage": "11kV",
 "kind": "lt_to_ht"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3110,7 +3109,7 @@
 "voltage": "33kV",
 "kind": "load_increase"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3201,7 +3200,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3295,7 +3294,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3353,7 +3352,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3451,7 +3450,7 @@
 "max_loading": 80.0,
 "location": "indoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3549,7 +3548,7 @@
 "max_loading": 100.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3646,7 +3645,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3656,9 +3655,9 @@
 "headline": {
 "label": "Lowest total owning cost",
 "value": "Offer B (lower loss)",
-"sub": "₹45,89,454 over 15 years"
+"sub": "₹49,11,121 over 15 years"
 },
-"verdict": "Offer B (lower loss) costs ₹4,82,836 less over 15 years than the next best (Offer A) once losses are counted.",
+"verdict": "Offer B (lower loss) costs ₹5,39,601 less over 15 years than the next best (Offer A) once losses are counted.",
 "items": [
 {
 "label": "Capitalised no-load loss (A)",
@@ -3668,7 +3667,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 354.78,
+"value": 402.08,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -3686,38 +3685,44 @@
 [
 "Offer B (lower loss)",
 1290000.0,
-29328.0,
-219964.0,
-4589454.0
+32188.0,
+241408.0,
+4911121.0
 ],
 [
 "Offer A",
 1150000.0,
-34865.0,
-261486.0,
-5072290.0
+38229.0,
+286715.0,
+5450722.0
 ]
 ]
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.6 + 0.8 × 0.6²",
+"value": 0.408
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 15 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹985.5, B = ₹354.78"
+"value": "A = ₹985.5, B = ₹402.08"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -3744,7 +3749,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3758,9 +3763,9 @@
 "headline": {
 "label": "Lowest total owning cost",
 "value": "Offer B (lower loss)",
-"sub": "₹1,44,81,509 over 25 years"
+"sub": "₹1,47,33,481 over 25 years"
 },
-"verdict": "Offer B (lower loss) costs ₹22,72,679 less over 25 years than the next best (Offer A) once losses are counted.",
+"verdict": "Offer B (lower loss) costs ₹23,17,145 less over 25 years than the next best (Offer A) once losses are counted.",
 "items": [
 {
 "label": "Capitalised no-load loss (A)",
@@ -3770,7 +3775,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 1667.47,
+"value": 1704.52,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -3788,38 +3793,44 @@
 [
 "Offer B (lower loss)",
 1290000.0,
-56134.0,
-527660.0,
-14481509.0
+57206.0,
+537739.0,
+14733481.0
 ],
 [
 "Offer A",
 1150000.0,
-66401.0,
-624168.0,
-16754188.0
+67662.0,
+636025.0,
+17050626.0
 ]
 ]
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.9 + 0.8 × 0.9²",
+"value": 0.828
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 25 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹2058.6, B = ₹1667.47"
+"value": "A = ₹2058.6, B = ₹1704.52"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -3846,7 +3857,219 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "transformer-losses",
+"inputs": {
+"avg_load": 100
+},
+"result": {
+"headline": {
+"label": "Lowest total owning cost",
+"value": "Offer B (lower loss)",
+"sub": "₹88,78,350 over 15 years"
+},
+"verdict": "Offer B (lower loss) costs ₹12,39,700 less over 15 years than the next best (Offer A) once losses are counted.",
+"items": [
+{
+"label": "Capitalised no-load loss (A)",
+"value": 985.5,
+"unit": "₹ per W",
+"fmt": "2dp"
+},
+{
+"label": "Capitalised load loss (B)",
+"value": 985.5,
+"unit": "₹ per W",
+"fmt": "2dp"
+}
+],
+"table": {
+"title": "1000 kVA offers",
+"columns": [
+"Offer",
+"Price ₹",
+"Losses kWh/yr",
+"Loss cost ₹/yr",
+"Total owning cost ₹"
+],
+"rows": [
+[
+"Offer B (lower loss)",
+1290000.0,
+67452.0,
+505890.0,
+8878350.0
+],
+[
+"Offer A",
+1150000.0,
+79716.0,
+597870.0,
+10118050.0
+]
+]
+},
+"steps": [
+{
+"label": "Loss factor",
+"formula": "1²",
+"value": 1.0
+},
+{
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
+"formula": "price + loss cost × 15 years",
+"value": ""
+},
+{
+"label": "Equivalent",
+"formula": "TOC = price + A × no-load W + B × load W",
+"value": "A = ₹985.5, B = ₹985.5"
+}
+],
+"notes": [
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
+],
+"status": "ok",
+"basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
+"slug": "transformer-losses",
+"title": "Transformer losses & total owning cost",
+"inputs": {
+"kva": "1000",
+"avg_load": 100.0,
+"hours": 8760.0,
+"tariff": 7.5,
+"years": 15.0,
+"options": [
+{
+"name": "Offer A",
+"price": 1150000.0,
+"nll": 1100.0,
+"ll": 8000.0
+},
+{
+"name": "Offer B (lower loss)",
+"price": 1290000.0,
+"nll": 900.0,
+"ll": 6800.0
+}
+]
+},
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "transformer-losses",
+"inputs": {
+"avg_load": 115
+},
+"result": {
+"headline": {
+"label": "Lowest total owning cost",
+"value": "Offer B (lower loss)",
+"sub": "₹1,10,39,551 over 15 years"
+},
+"verdict": "Offer B (lower loss) costs ₹16,21,089 less over 15 years than the next best (Offer A) once losses are counted.",
+"items": [
+{
+"label": "Capitalised no-load loss (A)",
+"value": 985.5,
+"unit": "₹ per W",
+"fmt": "2dp"
+},
+{
+"label": "Capitalised load loss (B)",
+"value": 1303.32,
+"unit": "₹ per W",
+"fmt": "2dp"
+}
+],
+"table": {
+"title": "1000 kVA offers",
+"columns": [
+"Offer",
+"Price ₹",
+"Losses kWh/yr",
+"Loss cost ₹/yr",
+"Total owning cost ₹"
+],
+"rows": [
+[
+"Offer B (lower loss)",
+1290000.0,
+86663.0,
+649970.0,
+11039551.0
+],
+[
+"Offer A",
+1150000.0,
+102317.0,
+767376.0,
+12660640.0
+]
+]
+},
+"steps": [
+{
+"label": "Loss factor",
+"formula": "1.15²",
+"value": 1.322
+},
+{
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
+"formula": "price + loss cost × 15 years",
+"value": ""
+},
+{
+"label": "Equivalent",
+"formula": "TOC = price + A × no-load W + B × load W",
+"value": "A = ₹985.5, B = ₹1303.32"
+}
+],
+"notes": [
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
+],
+"status": "ok",
+"basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
+"slug": "transformer-losses",
+"title": "Transformer losses & total owning cost",
+"inputs": {
+"kva": "1000",
+"avg_load": 115.0,
+"hours": 8760.0,
+"tariff": 7.5,
+"years": 15.0,
+"options": [
+{
+"name": "Offer A",
+"price": 1150000.0,
+"nll": 1100.0,
+"ll": 8000.0
+},
+{
+"name": "Offer B (lower loss)",
+"price": 1290000.0,
+"nll": 900.0,
+"ll": 6800.0
+}
+]
+},
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3866,7 +4089,7 @@
 "headline": {
 "label": "Lowest total owning cost",
 "value": "Only",
-"sub": "₹17,38,309 over 15 years"
+"sub": "₹18,70,760 over 15 years"
 },
 "verdict": "Only.",
 "items": [
@@ -3878,7 +4101,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 354.78,
+"value": 402.08,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -3896,31 +4119,37 @@
 [
 "Only",
 400000.0,
-11896.0,
-89221.0,
-1738309.0
+13073.0,
+98051.0,
+1870760.0
 ]
 ]
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.6 + 0.8 × 0.6²",
+"value": 0.408
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 15 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹985.5, B = ₹354.78"
+"value": "A = ₹985.5, B = ₹402.08"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -3941,7 +4170,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3954,9 +4183,9 @@
 "headline": {
 "label": "Lowest total owning cost",
 "value": "Offer B (lower loss)",
-"sub": "₹21,84,600 over 15 years"
+"sub": "₹23,31,480 over 15 years"
 },
-"verdict": "Offer B (lower loss) costs ₹36,400 less over 15 years than the next best (Offer A) once losses are counted.",
+"verdict": "Offer B (lower loss) costs ₹62,320 less over 15 years than the next best (Offer A) once losses are counted.",
 "items": [
 {
 "label": "Capitalised no-load loss (A)",
@@ -3966,7 +4195,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 72.0,
+"value": 93.6,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -3984,38 +4213,44 @@
 [
 "Offer B (lower loss)",
 1290000.0,
-7952.0,
-59640.0,
-2184600.0
+9258.0,
+69432.0,
+2331480.0
 ],
 [
 "Offer A",
 1150000.0,
-9520.0,
-71400.0,
-2221000.0
+11056.0,
+82920.0,
+2393800.0
 ]
 ]
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.4 + 0.8 × 0.4²",
+"value": 0.208
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 15 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹450, B = ₹72"
+"value": "A = ₹450, B = ₹93.6"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -4042,7 +4277,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4079,7 +4314,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 354.78,
+"value": 402.08,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -4112,23 +4347,29 @@
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.6 + 0.8 × 0.6²",
+"value": 0.408
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 15 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹985.5, B = ₹354.78"
+"value": "A = ₹985.5, B = ₹402.08"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -4155,7 +4396,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4279,7 +4520,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4406,7 +4647,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4502,7 +4743,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4631,7 +4872,7 @@
 "transient": 2.5,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4766,7 +5007,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4861,7 +5102,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4960,7 +5201,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5059,7 +5300,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5159,7 +5400,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5258,7 +5499,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5271,7 +5512,7 @@
 "unit": "kWp",
 "sub": "limited by consumption"
 },
-"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹11.78 lakh a year with a 3.7-year payback.",
+"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹9.54 lakh a year. It pays back in 4.6 years.",
 "items": [
 {
 "label": "Plant size",
@@ -5294,7 +5535,13 @@
 },
 {
 "label": "Yearly saving",
-"value": 1178302.0,
+"value": 953711.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 114260.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5306,13 +5553,13 @@
 },
 {
 "label": "Payback",
-"value": 3.7,
+"value": 4.6,
 "unit": "years",
 "fmt": "1dp"
 },
 {
 "label": "25-year savings",
-"value": 40170063.0,
+"value": 31813705.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5371,16 +5618,25 @@
 "formula": "91 kWp × 4.3 × 365",
 "value": 142825.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "1,21,401 used × ₹8.25 + 21,424 sent out × ₹3.1 − 1,42,825 made × ₹0.8",
+"value": 953711.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Erode: 4.3 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+"The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5389,11 +5645,13 @@
 "sanctioned_kw": 150.0,
 "town": "Erode",
 "tariff": 8.25,
-"metering": "net",
+"metering": "feed_in",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.8,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5408,7 +5666,7 @@
 "unit": "kWp",
 "sub": "limited by consumption"
 },
-"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹4.43 lakh a year with a 9.9-year payback.",
+"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹4.43 lakh a year. It pays back in 9.9 years.",
 "items": [
 {
 "label": "Plant size",
@@ -5432,6 +5690,12 @@
 {
 "label": "Yearly saving",
 "value": 442756.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 0.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5508,16 +5772,23 @@
 "formula": "91 kWp × 4.3 × 365",
 "value": 142825.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "1,42,825 sent out × ₹3.1",
+"value": 442756.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Erode: 4.3 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"With gross metering every unit goes to the grid at the feed-in rate, and your own bill stays as it is.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5527,10 +5798,321 @@
 "town": "Erode",
 "tariff": 8.25,
 "metering": "gross",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.8,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "solar-rooftop",
+"inputs": {
+"metering": "net"
+},
+"result": {
+"headline": {
+"label": "Solar plant",
+"value": 91,
+"unit": "kWp",
+"sub": "limited by consumption"
+},
+"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹11.33 lakh a year. It pays back in 3.9 years.",
+"items": [
+{
+"label": "Plant size",
+"value": 91,
+"unit": "kWp",
+"fmt": "1dp",
+"tone": "accent"
+},
+{
+"label": "Yearly generation",
+"value": 142825.0,
+"unit": "kWh",
+"fmt": "int"
+},
+{
+"label": "Share of your consumption",
+"value": 99.0,
+"unit": "%",
+"fmt": "int"
+},
+{
+"label": "Yearly saving",
+"value": 1132598.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 45704.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Investment",
+"value": 4368000.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Payback",
+"value": 3.9,
+"unit": "years",
+"fmt": "1dp"
+},
+{
+"label": "25-year savings",
+"value": 38611952.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "CO₂ avoided",
+"value": 101.4,
+"unit": "tonnes/year",
+"fmt": "1dp"
+},
+{
+"label": "Roof area used",
+"value": 728.0,
+"unit": "m²",
+"fmt": "int"
+},
+{
+"label": "Size for your consumption",
+"value": 91.7,
+"unit": "kWp",
+"fmt": "1dp"
+},
+{
+"label": "Size your roof allows",
+"value": 100.0,
+"unit": "kWp",
+"fmt": "1dp"
+},
+{
+"label": "Allowed by sanctioned load",
+"value": 150.0,
+"unit": "kWp",
+"fmt": "1dp"
+}
+],
+"steps": [
+{
+"label": "Size for your consumption",
+"formula": "1,44,000 kWh ÷ (4.3 × 365)",
+"value": 91.7,
+"unit": "kWp"
+},
+{
+"label": "Size your roof allows",
+"formula": "800 m² ÷ 8 m²/kWp",
+"value": 100.0,
+"unit": "kWp"
+},
+{
+"label": "Allowed by sanctioned load",
+"formula": "≤ sanctioned load",
+"value": 150.0,
+"unit": "kWp"
+},
+{
+"label": "Yearly generation",
+"formula": "91 kWp × 4.3 × 365",
+"value": 142825.0,
+"unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "1,42,825 used × ₹8.25 − 1,42,825 made × ₹0.32",
+"value": 1132598.0,
+"unit": "₹"
+}
+],
+"notes": [
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu net metering is for homes. Units left over at the end of the year are not paid for.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
+"CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
+"Delivered with Sensoper Controls and Renewables, our group's solar company."
+],
+"status": "ok",
+"table": null,
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"slug": "solar-rooftop",
+"title": "Solar rooftop sizing & savings",
+"inputs": {
+"monthly_units": 12000.0,
+"roof_area": 800.0,
+"sanctioned_kw": 150.0,
+"town": "Erode",
+"tariff": 8.25,
+"metering": "net",
+"self_use": 85.0,
+"export_rate": 3.1,
+"network_charge": 0.32,
+"cost_per_kwp": 48000.0
+},
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "solar-rooftop",
+"inputs": {
+"metering": "feed_in",
+"self_use": 60,
+"network_charge": 1.04
+},
+"result": {
+"headline": {
+"label": "Solar plant",
+"value": 91,
+"unit": "kWp",
+"sub": "limited by consumption"
+},
+"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹7.36 lakh a year. It pays back in 5.9 years.",
+"items": [
+{
+"label": "Plant size",
+"value": 91,
+"unit": "kWp",
+"fmt": "1dp",
+"tone": "accent"
+},
+{
+"label": "Yearly generation",
+"value": 142825.0,
+"unit": "kWh",
+"fmt": "int"
+},
+{
+"label": "Share of your consumption",
+"value": 99.0,
+"unit": "%",
+"fmt": "int"
+},
+{
+"label": "Yearly saving",
+"value": 735546.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 148537.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Investment",
+"value": 4368000.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Payback",
+"value": 5.9,
+"unit": "years",
+"fmt": "1dp"
+},
+{
+"label": "25-year savings",
+"value": 23209990.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "CO₂ avoided",
+"value": 101.4,
+"unit": "tonnes/year",
+"fmt": "1dp"
+},
+{
+"label": "Roof area used",
+"value": 728.0,
+"unit": "m²",
+"fmt": "int"
+},
+{
+"label": "Size for your consumption",
+"value": 91.7,
+"unit": "kWp",
+"fmt": "1dp"
+},
+{
+"label": "Size your roof allows",
+"value": 100.0,
+"unit": "kWp",
+"fmt": "1dp"
+},
+{
+"label": "Allowed by sanctioned load",
+"value": 150.0,
+"unit": "kWp",
+"fmt": "1dp"
+}
+],
+"steps": [
+{
+"label": "Size for your consumption",
+"formula": "1,44,000 kWh ÷ (4.3 × 365)",
+"value": 91.7,
+"unit": "kWp"
+},
+{
+"label": "Size your roof allows",
+"formula": "800 m² ÷ 8 m²/kWp",
+"value": 100.0,
+"unit": "kWp"
+},
+{
+"label": "Allowed by sanctioned load",
+"formula": "≤ sanctioned load",
+"value": 150.0,
+"unit": "kWp"
+},
+{
+"label": "Yearly generation",
+"formula": "91 kWp × 4.3 × 365",
+"value": 142825.0,
+"unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "85,695 used × ₹8.25 + 57,130 sent out × ₹3.1 − 1,42,825 made × ₹1.04",
+"value": 735546.0,
+"unit": "₹"
+}
+],
+"notes": [
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+"The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
+"CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
+"Delivered with Sensoper Controls and Renewables, our group's solar company."
+],
+"status": "ok",
+"table": null,
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"slug": "solar-rooftop",
+"title": "Solar rooftop sizing & savings",
+"inputs": {
+"monthly_units": 12000.0,
+"roof_area": 800.0,
+"sanctioned_kw": 150.0,
+"town": "Erode",
+"tariff": 8.25,
+"metering": "feed_in",
+"self_use": 60.0,
+"export_rate": 3.1,
+"network_charge": 1.04,
+"cost_per_kwp": 48000.0
+},
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5546,7 +6128,7 @@
 "unit": "kWp",
 "sub": "limited by roof area"
 },
-"verdict": "A 15 kWp plant makes about 23 MWh a year, saving ₹1.9 lakh a year with a 3.8-year payback.",
+"verdict": "A 15 kWp plant makes about 23 MWh a year, saving ₹1.54 lakh a year. It pays back in 4.7 years.",
 "items": [
 {
 "label": "Plant size",
@@ -5569,7 +6151,13 @@
 },
 {
 "label": "Yearly saving",
-"value": 189709.0,
+"value": 153549.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 18396.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5581,13 +6169,13 @@
 },
 {
 "label": "Payback",
-"value": 3.8,
+"value": 4.7,
 "unit": "years",
 "fmt": "1dp"
 },
 {
 "label": "25-year savings",
-"value": 6467452.0,
+"value": 5122063.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5646,16 +6234,25 @@
 "formula": "15 kWp × 4.2 × 365",
 "value": 22995.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "19,546 used × ₹8.25 + 3,449 sent out × ₹3.1 − 22,995 made × ₹0.8",
+"value": 153549.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Chennai: 4.2 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Chennai: 4.2 kWh/kWp/day (typical).",
+"In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+"The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5664,11 +6261,13 @@
 "sanctioned_kw": 150.0,
 "town": "Chennai",
 "tariff": 8.25,
-"metering": "net",
+"metering": "feed_in",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.8,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5686,7 +6285,7 @@
 "unit": "kWp",
 "sub": "limited by consumption"
 },
-"verdict": "A 3 kWp plant makes about 4.7 MWh a year, saving ₹0.31 lakh a year with a 5.9-year payback.",
+"verdict": "A 3 kWp plant makes about 4.7 MWh a year, saving ₹0.24 lakh a year. It pays back in 7.4 years.",
 "items": [
 {
 "label": "Plant size",
@@ -5709,7 +6308,13 @@
 },
 {
 "label": "Yearly saving",
-"value": 30605.0,
+"value": 24437.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 3767.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5721,13 +6326,13 @@
 },
 {
 "label": "Payback",
-"value": 5.9,
+"value": 7.4,
 "unit": "years",
 "fmt": "1dp"
 },
 {
 "label": "25-year savings",
-"value": 1043378.0,
+"value": 810030.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5786,16 +6391,25 @@
 "formula": "3 kWp × 4.3 × 365",
 "value": 4708.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "4,002 used × ₹6.5 + 706 sent out × ₹3.1 − 4,708 made × ₹0.8",
+"value": 24437.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Erode: 4.3 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+"The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5804,11 +6418,13 @@
 "sanctioned_kw": 5.0,
 "town": "Erode",
 "tariff": 6.5,
-"metering": "net",
+"metering": "feed_in",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.8,
 "cost_per_kwp": 60000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5823,7 +6439,7 @@
 "unit": "kWp",
 "sub": "limited by sanctioned load"
 },
-"verdict": "A 40 kWp plant makes about 62.8 MWh a year, saving ₹5.18 lakh a year with a 3.7-year payback.",
+"verdict": "A 40 kWp plant makes about 62.8 MWh a year, saving ₹4.19 lakh a year. It pays back in 4.6 years.",
 "items": [
 {
 "label": "Plant size",
@@ -5846,7 +6462,13 @@
 },
 {
 "label": "Yearly saving",
-"value": 517935.0,
+"value": 419213.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 50224.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5858,13 +6480,13 @@
 },
 {
 "label": "Payback",
-"value": 3.7,
+"value": 4.6,
 "unit": "years",
 "fmt": "1dp"
 },
 {
 "label": "25-year savings",
-"value": 17657171.0,
+"value": 13984046.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -5923,16 +6545,25 @@
 "formula": "40 kWp × 4.3 × 365",
 "value": 62780.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "53,363 used × ₹8.25 + 9,417 sent out × ₹3.1 − 62,780 made × ₹0.8",
+"value": 419213.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Erode: 4.3 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+"The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5941,11 +6572,13 @@
 "sanctioned_kw": 40.0,
 "town": "Erode",
 "tariff": 8.25,
-"metering": "net",
+"metering": "feed_in",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.8,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6051,7 +6684,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6154,7 +6787,7 @@
 "sanctioned_kva": 500.0,
 "existing_md": 200.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6272,7 +6905,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6376,7 +7009,7 @@
 "sanctioned_kva": 25.0,
 "existing_md": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6460,7 +7093,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6640,7 +7273,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6824,7 +7457,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7010,7 +7643,7 @@
 "fault_ka": 20.0,
 "clear_s": 0.5
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7216,7 +7849,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7466,7 +8099,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7651,7 +8284,7 @@
 "fault_ka": 10.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7740,7 +8373,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7836,7 +8469,7 @@
 "pf": 0.85,
 "purpose": "lighting"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7930,7 +8563,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8023,7 +8656,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8118,7 +8751,7 @@
 "pf": 1.0,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8214,7 +8847,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8317,7 +8950,7 @@
 "conductor": "al",
 "runs": 8.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8420,7 +9053,7 @@
 "conductor": "al",
 "runs": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8521,7 +9154,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8621,7 +9254,7 @@
 "conductor": "cu",
 "runs": 3.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8692,7 +9325,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8768,7 +9401,7 @@
 "load_type": "lighting",
 "fault_ka": 6.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8839,7 +9472,7 @@
 "load_type": "transformer",
 "fault_ka": 40.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8911,7 +9544,7 @@
 "load_type": "mixed",
 "fault_ka": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8987,7 +9620,7 @@
 "load_type": "capacitor",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9064,7 +9697,7 @@
 "load_type": "mixed",
 "fault_ka": 3.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9150,7 +9783,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9239,7 +9872,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9328,7 +9961,7 @@
 "duty": "conveyor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9418,7 +10051,7 @@
 "duty": "variable",
 "length": 120.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9509,7 +10142,7 @@
 "duty": "compressor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9591,7 +10224,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9606,7 +10239,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9692,7 +10325,7 @@
 ],
 "notes": [
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9707,7 +10340,7 @@
 "nonlinear": 5.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9791,7 +10424,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify); there is no demand charge to save on LT."
+"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025)); there is no demand charge to save on LT."
 ],
 "status": "ok",
 "table": null,
@@ -9806,7 +10439,7 @@
 "nonlinear": 25.0,
 "ht": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9893,7 +10526,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9908,7 +10541,7 @@
 "nonlinear": 45.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9992,7 +10625,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -10007,7 +10640,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10097,7 +10730,7 @@
 "nonlinear": 35.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10174,7 +10807,7 @@
 "nonlinear": 10.0,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10260,7 +10893,7 @@
 "nonlinear": 25.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10355,7 +10988,7 @@
 "nonlinear": 60.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10433,7 +11066,7 @@
 "nonlinear": 0.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10448,7 +11081,7 @@
 "sub": "28,800 kWh saved"
 },
 "status": "ok",
-"verdict": "LED retrofit saves about 28,800 kWh (₹2,37,600) a year and pays back in 0.7 years.",
+"verdict": "LED retrofit saves about 28,800 kWh (₹2,37,600) a year and pays back in 8 months.",
 "items": [
 {
 "label": "Energy before",
@@ -10478,9 +11111,9 @@
 },
 {
 "label": "Payback",
-"value": 0.7,
-"unit": "years",
-"fmt": "1dp"
+"value": 8,
+"unit": "months",
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -10507,7 +11140,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -10517,6 +11150,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -10524,7 +11158,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10541,7 +11175,7 @@
 "sub": "82,267 kWh saved"
 },
 "status": "ok",
-"verdict": "VFD saves about 82,267 kWh (₹6,78,706) a year and pays back in 0.2 years.",
+"verdict": "VFD saves about 82,267 kWh (₹6,78,706) a year and pays back in 3 months.",
 "items": [
 {
 "label": "Energy before",
@@ -10571,9 +11205,9 @@
 },
 {
 "label": "Payback",
-"value": 0.2,
-"unit": "years",
-"fmt": "1dp"
+"value": 3,
+"unit": "months",
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -10600,7 +11234,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -10610,6 +11244,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -10617,7 +11252,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10637,7 +11272,7 @@
 "sub": "5,05,670 kWh saved"
 },
 "status": "ok",
-"verdict": "VFD saves about 5,05,670 kWh (₹41,71,778) a year and pays back in 0 years.",
+"verdict": "VFD saves about 5,05,670 kWh (₹41,71,778) a year and pays back in 1 month.",
 "items": [
 {
 "label": "Energy before",
@@ -10667,9 +11302,9 @@
 },
 {
 "label": "Payback",
-"value": 0.0,
-"unit": "years",
-"fmt": "1dp"
+"value": 1,
+"unit": "month",
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -10696,7 +11331,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -10706,6 +11341,7 @@
 "new_w": 36.0,
 "motor_kw": 90.0,
 "flow": 50.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -10713,7 +11349,198 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "energy-savings",
+"inputs": {
+"measure": "vfd",
+"static_head": 60
+},
+"result": {
+"headline": {
+"label": "Yearly saving",
+"value": 385633.0,
+"unit": "₹",
+"fmt": "inr",
+"sub": "46,743 kWh saved"
+},
+"status": "ok",
+"verdict": "VFD saves about 46,743 kWh (₹3,85,633) a year and pays back in 5 months.",
+"items": [
+{
+"label": "Energy before",
+"value": 139152.0,
+"unit": "kWh/yr",
+"fmt": "int"
+},
+{
+"label": "Energy after",
+"value": 92409.0,
+"unit": "kWh/yr",
+"fmt": "int"
+},
+{
+"label": "Saved",
+"value": 46743.0,
+"unit": "kWh/yr",
+"fmt": "int",
+"tone": "good"
+},
+{
+"label": "Saved",
+"value": 385633.0,
+"unit": "₹/yr",
+"fmt": "inr",
+"tone": "good"
+},
+{
+"label": "Payback",
+"value": 5,
+"unit": "months",
+"fmt": "int"
+},
+{
+"label": "CO₂ avoided",
+"value": 33.19,
+"unit": "tonnes/yr",
+"fmt": "2dp"
+}
+],
+"steps": [
+{
+"label": "With throttle valve / damper",
+"formula": "37 kW × (0.55 + 0.45 × 0.7) ÷ 0.92",
+"value": 34.79,
+"unit": "kW"
+},
+{
+"label": "With VFD (affinity law)",
+"formula": "37 kW × 0.7 × (0.6 + 0.4 × 0.7²) ÷ 0.97 ÷ 0.92",
+"value": 23.1,
+"unit": "kW"
+}
+],
+"notes": [
+"CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
+],
+"table": null,
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
+"slug": "energy-savings",
+"title": "Energy savings",
+"inputs": {
+"measure": "vfd",
+"fixtures": 200.0,
+"old_w": 72.0,
+"new_w": 36.0,
+"motor_kw": 37.0,
+"flow": 70.0,
+"static_head": 60.0,
+"load_pct": 75.0,
+"eff_old": 0.88,
+"eff_new": 0.94,
+"hours": 4000.0,
+"tariff": 8.25,
+"cost": 160000.0
+},
+"rates_as_of": "2026-07-01"
+}
+},
+{
+"slug": "energy-savings",
+"inputs": {
+"measure": "vfd",
+"static_head": 90,
+"flow": 95
+},
+"result": {
+"headline": {
+"label": "Yearly saving",
+"value": 10176.0,
+"unit": "₹",
+"fmt": "inr",
+"sub": "1,233 kWh saved"
+},
+"status": "ok",
+"verdict": "VFD saves about 1,233 kWh (₹10,176) a year and pays back in 15.7 years.",
+"items": [
+{
+"label": "Energy before",
+"value": 157250.0,
+"unit": "kWh/yr",
+"fmt": "int"
+},
+{
+"label": "Energy after",
+"value": 156017.0,
+"unit": "kWh/yr",
+"fmt": "int"
+},
+{
+"label": "Saved",
+"value": 1233.0,
+"unit": "kWh/yr",
+"fmt": "int",
+"tone": "good"
+},
+{
+"label": "Saved",
+"value": 10176.0,
+"unit": "₹/yr",
+"fmt": "inr",
+"tone": "good"
+},
+{
+"label": "Payback",
+"value": 15.7,
+"unit": "years",
+"fmt": "1dp"
+},
+{
+"label": "CO₂ avoided",
+"value": 0.88,
+"unit": "tonnes/yr",
+"fmt": "2dp"
+}
+],
+"steps": [
+{
+"label": "With throttle valve / damper",
+"formula": "37 kW × (0.55 + 0.45 × 0.95) ÷ 0.92",
+"value": 39.31,
+"unit": "kW"
+},
+{
+"label": "With VFD (affinity law)",
+"formula": "37 kW × 0.95 × (0.9 + 0.1 × 0.95²) ÷ 0.97 ÷ 0.92",
+"value": 39.0,
+"unit": "kW"
+}
+],
+"notes": [
+"CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
+],
+"table": null,
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
+"slug": "energy-savings",
+"title": "Energy savings",
+"inputs": {
+"measure": "vfd",
+"fixtures": 200.0,
+"old_w": 72.0,
+"new_w": 36.0,
+"motor_kw": 37.0,
+"flow": 95.0,
+"static_head": 90.0,
+"load_pct": 75.0,
+"eff_old": 0.88,
+"eff_new": 0.94,
+"hours": 4000.0,
+"tariff": 8.25,
+"cost": 160000.0
+},
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10789,7 +11616,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -10799,6 +11626,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -10806,7 +11634,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10855,8 +11683,7 @@
 {
 "label": "Payback",
 "value": "—",
-"unit": "years",
-"fmt": "1dp"
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -10883,7 +11710,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -10893,6 +11720,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -10900,7 +11728,7 @@
 "tariff": 8.25,
 "cost": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10986,7 +11814,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11075,7 +11903,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11164,7 +11992,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11255,7 +12083,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11344,7 +12172,7 @@
 "duration": 1.0,
 "material": "copper"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11433,7 +12261,7 @@
 "duration": 1.0,
 "material": "aluminium"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11525,7 +12353,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11624,7 +12452,7 @@
 "isolation": "surrounded",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11721,7 +12549,7 @@
 "isolation": "isolated",
 "terrain": "hill"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11818,7 +12646,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11915,7 +12743,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12011,7 +12839,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12114,7 +12942,7 @@
 "watts": 150.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12217,7 +13045,7 @@
 "watts": 12.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12318,7 +13146,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12421,7 +13249,7 @@
 "watts": 50.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12495,7 +13323,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12572,7 +13400,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12650,7 +13478,7 @@
 "pf": 0.85,
 "eff": 0.9
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12730,7 +13558,7 @@
 "pf": 1.0,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12807,7 +13635,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12885,7 +13713,7 @@
 "inputs": {
 "kind": "new_lt"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12953,7 +13781,7 @@
 "inputs": {
 "kind": "load_change"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13036,7 +13864,7 @@
 "inputs": {
 "kind": "new_ht"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13109,7 +13937,7 @@
 "inputs": {
 "kind": "ceig"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13177,7 +14005,7 @@
 "inputs": {
 "kind": "name_transfer"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13260,7 +14088,7 @@
 "inputs": {
 "kind": "solar"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13358,7 +14186,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -13373,7 +14201,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13457,7 +14285,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -13472,7 +14300,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13561,7 +14389,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13586,28 +14414,28 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr"
 },
-"status": "ok",
-"verdict": "HT saves about ₹2.68 lakh a year; the substation pays back in 4.5 years.",
+"status": "warn",
+"verdict": "HT saves about ₹1.38 lakh a year; the substation pays back in 8.7 years.",
 "items": [
 {
 "label": "LT yearly bill",
-"value": 5492388.0,
+"value": 5367648.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "HT yearly bill",
-"value": 5224859.0,
+"value": 5229535.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -13620,10 +14448,9 @@
 },
 {
 "label": "Payback",
-"value": 4.5,
+"value": 8.7,
 "unit": "years",
-"fmt": "1dp",
-"tone": "good"
+"fmt": "1dp"
 }
 ],
 "table": {
@@ -13637,7 +14464,7 @@
 [
 "Energy",
 330000.0,
-302728.0
+303075.0
 ],
 [
 "Fixed / demand charges",
@@ -13646,8 +14473,8 @@
 ],
 [
 "Time-of-day (peak +, night −)",
-23100.0,
-21191.0
+13200.0,
+21215.0
 ],
 [
 "PF penalty",
@@ -13656,8 +14483,8 @@
 ],
 [
 "Electricity tax",
-17655.0,
-16196.0
+17160.0,
+16215.0
 ],
 [
 "Meter rent",
@@ -13666,13 +14493,13 @@
 ],
 [
 "Monthly total",
-457699.0,
-435405.0
+447304.0,
+435795.0
 ],
 [
 "Yearly total",
-5492388.0,
-5224859.0
+5367648.0,
+5229535.0
 ]
 ]
 },
@@ -13680,7 +14507,7 @@
 {
 "label": "LT monthly bill",
 "formula": "energy + ToD + fixed (per kW slab) + PF penalty + tax",
-"value": 457699.0,
+"value": 447304.0,
 "unit": "₹"
 },
 {
@@ -13690,28 +14517,28 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.292²) W × 720 h",
-"value": 364.0,
+"formula": "(300 + 2400 × 0.75² × loss factor 0.2) W × 720 h",
+"value": 410.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 435405.0,
+"value": 435795.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹12,00,000 ÷ ₹2,67,529 per year",
-"value": 4.5,
+"formula": "₹12,00,000 ÷ ₹1,38,113 per year",
+"value": 8.7,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -13725,7 +14552,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13840,7 +14667,7 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0²) W × 720 h",
+"formula": "(300 + 2400 × 0.75² × loss factor 0) W × 720 h",
 "value": 216.0,
 "unit": "kWh/month"
 },
@@ -13853,9 +14680,9 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -13869,7 +14696,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13967,7 +14794,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14079,7 +14906,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14253,7 +15080,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14357,7 +15184,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14393,7 +15220,7 @@
 "sub": "82,267 kWh saved"
 },
 "status": "ok",
-"verdict": "VFD saves about 82,267 kWh (₹6,78,706) a year and pays back in 0.2 years.",
+"verdict": "VFD saves about 82,267 kWh (₹6,78,706) a year and pays back in 3 months.",
 "items": [
 {
 "label": "Energy before",
@@ -14423,9 +15250,9 @@
 },
 {
 "label": "Payback",
-"value": 0.2,
-"unit": "years",
-"fmt": "1dp"
+"value": 3,
+"unit": "months",
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -14452,7 +15279,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -14462,6 +15289,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -14469,7 +15297,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14493,7 +15321,7 @@
 "unit": "kWp",
 "sub": "limited by consumption"
 },
-"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹11.78 lakh a year with a 3.7-year payback.",
+"verdict": "A 91 kWp plant makes about 142.8 MWh a year, saving ₹11.33 lakh a year. It pays back in 3.9 years.",
 "items": [
 {
 "label": "Plant size",
@@ -14516,7 +15344,13 @@
 },
 {
 "label": "Yearly saving",
-"value": 1178302.0,
+"value": 1132598.0,
+"unit": "₹",
+"fmt": "inr"
+},
+{
+"label": "Network charge, already taken off",
+"value": 45704.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -14528,13 +15362,13 @@
 },
 {
 "label": "Payback",
-"value": 3.7,
+"value": 3.9,
 "unit": "years",
 "fmt": "1dp"
 },
 {
 "label": "25-year savings",
-"value": 40170063.0,
+"value": 38611952.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -14593,16 +15427,24 @@
 "formula": "91 kWp × 4.3 × 365",
 "value": 142825.0,
 "unit": "kWh"
+},
+{
+"label": "Yearly saving",
+"formula": "1,42,825 used × ₹8.25 − 1,42,825 made × ₹0.32",
+"value": 1132598.0,
+"unit": "₹"
 }
 ],
 "notes": [
-"Yield for Erode: 4.3 kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
+"Yield for Erode: 4.3 kWh/kWp/day (typical).",
+"In Tamil Nadu net metering is for homes. Units left over at the end of the year are not paid for.",
+"The 5% electricity tax you also save on units you don't buy is not counted.",
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version).",
 "Delivered with Sensoper Controls and Renewables, our group's solar company."
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TN solar metering rules (verify current order)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -14612,10 +15454,12 @@
 "town": "Erode",
 "tariff": 8.25,
 "metering": "net",
+"self_use": 85.0,
 "export_rate": 3.1,
+"network_charge": 0.32,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14624,7 +15468,7 @@
 "metering": "gross",
 "export_rate": ""
 },
-"error": "Export rate (gross metering): enter a value"
+"error": "Rate paid for units sent out: enter a value"
 },
 {
 "slug": "contract-demand",
@@ -14747,7 +15591,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14892,7 +15736,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14995,7 +15839,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15094,7 +15938,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15192,7 +16036,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15289,7 +16133,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15378,7 +16222,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15466,7 +16310,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15556,7 +16400,7 @@
 "duty": "conveyor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15642,7 +16486,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15657,7 +16501,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15743,7 +16587,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15758,7 +16602,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15843,7 +16687,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15858,7 +16702,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15942,7 +16786,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15957,7 +16801,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16041,7 +16885,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -16056,7 +16900,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16137,7 +16981,7 @@
 "nonlinear": 14.0,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16209,7 +17053,7 @@
 "load_type": "mixed",
 "fault_ka": 40.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16280,7 +17124,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16355,7 +17199,7 @@
 "load_type": "mixed",
 "fault_ka": 150.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16424,7 +17268,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16499,7 +17343,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16574,7 +17418,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16651,7 +17495,7 @@
 "load_type": "motor",
 "fault_ka": 6.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16840,7 +17684,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17023,7 +17867,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17205,7 +18049,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17388,7 +18232,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17560,7 +18404,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17721,7 +18565,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.02
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17821,7 +18665,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17913,7 +18757,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18001,7 +18845,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18100,7 +18944,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18189,7 +19033,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18281,7 +19125,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18378,7 +19222,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18473,7 +19317,7 @@
 "isolation": "isolated",
 "terrain": "hill"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18560,7 +19404,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18659,7 +19503,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18758,7 +19602,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18836,7 +19680,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18913,7 +19757,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18924,22 +19768,22 @@
 "result": {
 "headline": {
 "label": "Estimated monthly bill",
-"value": 572633.0,
+"value": 557040.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "About ₹9.54 per unit all-in.",
+"verdict": "About ₹9.28 per unit all-in.",
 "items": [
 {
 "label": "Monthly bill",
-"value": 572633.0,
+"value": 557040.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Average cost per unit",
-"value": 9.54,
+"value": 9.28,
 "unit": "₹/kWh",
 "fmt": "2dp"
 }
@@ -18959,8 +19803,8 @@
 ],
 [
 "Time-of-day",
-"peak +25% on 30%, night −5% on 10%",
-34650.0
+"peak +15% on 30%, night −5% on 10%",
+19800.0
 ],
 [
 "Fixed charges",
@@ -18975,19 +19819,19 @@
 [
 "Electricity tax",
 "5% of energy + ToD",
-26483.0
+25740.0
 ],
 [
 "Total",
 "",
-572633.0
+557040.0
 ]
 ]
 },
 "steps": [],
 "notes": [
-"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19003,7 +19847,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19080,7 +19924,7 @@
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19096,7 +19940,7 @@
 "tod_meter": true,
 "pf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19109,22 +19953,22 @@
 "result": {
 "headline": {
 "label": "Estimated monthly bill",
-"value": 762248.0,
+"value": 743314.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "warn",
-"verdict": "About ₹12.7 per unit all-in.",
+"verdict": "About ₹12.39 per unit all-in.",
 "items": [
 {
 "label": "Monthly bill",
-"value": 762248.0,
+"value": 743314.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Average cost per unit",
-"value": 12.7,
+"value": 12.39,
 "unit": "₹/kWh",
 "fmt": "2dp"
 }
@@ -19144,8 +19988,8 @@
 ],
 [
 "Time-of-day",
-"peak +25% on 30%, night −5% on 10%",
-34650.0
+"peak +15% on 30%, night −5% on 10%",
+19800.0
 ],
 [
 "Fixed charges",
@@ -19155,25 +19999,25 @@
 [
 "PF penalty",
 "PF 0.7: 22.5% of energy charges (three-phase services)",
-119171.0
+115830.0
 ],
 [
 "Electricity tax",
 "5% of energy + ToD",
-26483.0
+25740.0
 ],
 [
 "Total",
 "",
-762248.0
+743314.0
 ]
 ]
 },
 "steps": [],
 "notes": [
-"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19189,7 +20033,7 @@
 "tod_meter": true,
 "pf": 0.7
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19268,7 +20112,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19284,7 +20128,7 @@
 "tod_meter": true,
 "pf": 0.85
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19363,7 +20207,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19379,7 +20223,7 @@
 "tod_meter": true,
 "pf": 0.84
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19458,7 +20302,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19474,7 +20318,7 @@
 "tod_meter": true,
 "pf": 0.75
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19553,7 +20397,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19569,7 +20413,7 @@
 "tod_meter": true,
 "pf": 0.74
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19578,28 +20422,28 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr"
 },
-"status": "ok",
-"verdict": "HT saves about ₹2.68 lakh a year; the substation pays back in 4.5 years.",
+"status": "warn",
+"verdict": "HT saves about ₹1.38 lakh a year; the substation pays back in 8.7 years.",
 "items": [
 {
 "label": "LT yearly bill",
-"value": 5492388.0,
+"value": 5367648.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "HT yearly bill",
-"value": 5224859.0,
+"value": 5229535.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 267529.0,
+"value": 138113.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -19612,10 +20456,9 @@
 },
 {
 "label": "Payback",
-"value": 4.5,
+"value": 8.7,
 "unit": "years",
-"fmt": "1dp",
-"tone": "good"
+"fmt": "1dp"
 }
 ],
 "table": {
@@ -19629,7 +20472,7 @@
 [
 "Energy",
 330000.0,
-302728.0
+303075.0
 ],
 [
 "Fixed / demand charges",
@@ -19638,8 +20481,8 @@
 ],
 [
 "Time-of-day (peak +, night −)",
-23100.0,
-21191.0
+13200.0,
+21215.0
 ],
 [
 "PF penalty",
@@ -19648,8 +20491,8 @@
 ],
 [
 "Electricity tax",
-17655.0,
-16196.0
+17160.0,
+16215.0
 ],
 [
 "Meter rent",
@@ -19658,13 +20501,13 @@
 ],
 [
 "Monthly total",
-457699.0,
-435405.0
+447304.0,
+435795.0
 ],
 [
 "Yearly total",
-5492388.0,
-5224859.0
+5367648.0,
+5229535.0
 ]
 ]
 },
@@ -19672,7 +20515,7 @@
 {
 "label": "LT monthly bill",
 "formula": "energy + ToD + fixed (per kW slab) + PF penalty + tax",
-"value": 457699.0,
+"value": 447304.0,
 "unit": "₹"
 },
 {
@@ -19682,28 +20525,28 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.292²) W × 720 h",
-"value": 364.0,
+"formula": "(300 + 2400 × 0.75² × loss factor 0.2) W × 720 h",
+"value": 410.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 435405.0,
+"value": 435795.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹12,00,000 ÷ ₹2,67,529 per year",
-"value": 4.5,
+"formula": "₹12,00,000 ÷ ₹1,38,113 per year",
+"value": 8.7,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -19717,7 +20560,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19728,12 +20571,12 @@
 "result": {
 "headline": {
 "label": "HT saves per year",
-"value": 419995.0,
+"value": 414135.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "HT saves about ₹4.2 lakh a year; the substation pays back in 2.9 years.",
+"verdict": "HT saves about ₹4.14 lakh a year; the substation pays back in 2.9 years.",
 "items": [
 {
 "label": "LT yearly bill",
@@ -19743,13 +20586,13 @@
 },
 {
 "label": "HT yearly bill",
-"value": 6258809.0,
+"value": 6264669.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Yearly difference (LT − HT)",
-"value": 419995.0,
+"value": 414135.0,
 "unit": "₹",
 "fmt": "inr",
 "tone": "good"
@@ -19779,7 +20622,7 @@
 [
 "Energy",
 418000.0,
-379419.0
+379854.0
 ],
 [
 "Fixed / demand charges",
@@ -19789,7 +20632,7 @@
 [
 "Time-of-day (peak +, night −)",
 29260.0,
-26559.0
+26590.0
 ],
 [
 "PF penalty",
@@ -19799,7 +20642,7 @@
 [
 "Electricity tax",
 22363.0,
-20299.0
+20322.0
 ],
 [
 "Meter rent",
@@ -19809,12 +20652,12 @@
 [
 "Monthly total",
 556567.0,
-521567.0
+522056.0
 ],
 [
 "Yearly total",
 6678804.0,
-6258809.0
+6264669.0
 ]
 ]
 },
@@ -19832,26 +20675,26 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "(300 + 2400 × 0.292²) W × 720 h",
-"value": 364.0,
+"formula": "(300 + 2400 × 0.75² × loss factor 0.2) W × 720 h",
+"value": 410.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 521567.0,
+"value": 522056.0,
 "unit": "₹"
 },
 {
 "label": "Payback",
-"formula": "₹12,00,000 ÷ ₹4,19,995 per year",
+"formula": "₹12,00,000 ÷ ₹4,14,135 per year",
 "value": 2.9,
 "unit": "years"
 }
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -19867,7 +20710,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19878,7 +20721,7 @@
 "result": {
 "headline": {
 "label": "HT yearly bill",
-"value": 41076258.0,
+"value": 41080298.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -19887,7 +20730,7 @@
 "items": [
 {
 "label": "HT yearly bill",
-"value": 41076258.0,
+"value": 41080298.0,
 "unit": "₹",
 "fmt": "inr"
 },
@@ -19909,7 +20752,7 @@
 [
 "Energy",
 "—",
-337278.0
+337577.0
 ],
 [
 "Fixed / demand charges",
@@ -19919,7 +20762,7 @@
 [
 "Time-of-day (peak +, night −)",
 "—",
-23609.0
+23630.0
 ],
 [
 "PF penalty",
@@ -19929,7 +20772,7 @@
 [
 "Electricity tax",
 "—",
-18044.0
+18060.0
 ],
 [
 "Meter rent",
@@ -19939,12 +20782,12 @@
 [
 "Monthly total",
 "—",
-3423022.0
+3423358.0
 ],
 [
 "Yearly total",
 "—",
-41076258.0
+41080298.0
 ]
 ]
 },
@@ -19956,22 +20799,22 @@
 },
 {
 "label": "Transformer losses billed on HT side",
-"formula": "3 × (2300 + 18000 × 0.008²) W × 720 h",
-"value": 4970.0,
+"formula": "3 × (2300 + 18000 × 0.667² × loss factor 0.002) W × 720 h",
+"value": 5010.0,
 "unit": "kWh/month"
 },
 {
 "label": "HT monthly bill",
 "formula": "energy + ToD + demand + tax + meter rent",
-"value": 3423022.0,
+"value": 3423358.0,
 "unit": "₹"
 }
 ],
 "notes": [
 "Substation cost: typical 3 × 2500 kVA substation at ₹3,200/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
-"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
+"Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am). On LT IIIB you pay 15% at peak hours; the State Government pays the rest."
 ],
 "basis": "TNERC tariff order (energy, demand / fixed, ToD, PF rules) — rates as of the date shown",
 "slug": "lt-vs-ht",
@@ -19985,7 +20828,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20156,7 +20999,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20296,7 +21139,7 @@
 "pf": 0.9,
 "growth": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20519,7 +21362,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20610,7 +21453,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20701,7 +21544,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20797,7 +21640,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20894,7 +21737,7 @@
 "max_loading": 80.0,
 "location": "indoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20925,9 +21768,9 @@
 "headline": {
 "label": "Lowest total owning cost",
 "value": "B",
-"sub": "₹44,70,410 over 15 years"
+"sub": "₹48,01,538 over 15 years"
 },
-"verdict": "B costs ₹4,51,880 less over 15 years than the next best (A) once losses are counted.",
+"verdict": "B costs ₹4,99,184 less over 15 years than the next best (A) once losses are counted.",
 "items": [
 {
 "label": "Capitalised no-load loss (A)",
@@ -20937,7 +21780,7 @@
 },
 {
 "label": "Capitalised load loss (B)",
-"value": 354.78,
+"value": 402.08,
 "unit": "₹ per W",
 "fmt": "2dp"
 }
@@ -20955,45 +21798,51 @@
 [
 "B",
 1100000.0,
-29959.0,
-224694.0,
-4470410.0
+32903.0,
+246769.0,
+4801538.0
 ],
 [
 "A",
 1000000.0,
-34865.0,
-261486.0,
-4922290.0
+38229.0,
+286715.0,
+5300722.0
 ],
 [
 "C",
 900000.0,
-47830.0,
-358722.0,
-6280830.0
+52455.0,
+393412.0,
+6801174.0
 ]
 ]
 },
 "steps": [
 {
-"label": "Yearly loss energy",
-"formula": "(no-load W × hours + load W × loading² × hours) ÷ 1000",
-"value": "kWh"
+"label": "Loss factor",
+"formula": "0.2 × 0.6 + 0.8 × 0.6²",
+"value": 0.408
 },
 {
-"label": "Total owning cost",
+"label": "Yearly loss energy (kWh)",
+"formula": "(no-load W × hours + load W × loss factor × hours) ÷ 1000",
+"value": ""
+},
+{
+"label": "Total owning cost (₹)",
 "formula": "price + loss cost × 15 years",
-"value": "₹"
+"value": ""
 },
 {
 "label": "Equivalent",
 "formula": "TOC = price + A × no-load W + B × load W",
-"value": "A = ₹985.5, B = ₹354.78"
+"value": "A = ₹985.5, B = ₹402.08"
 }
 ],
 "notes": [
-"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."
+"Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+"Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."
 ],
 "status": "ok",
 "basis": "Total owning cost = price + capitalised no-load and load losses (losses per IS 1180 / maker's guarantee)",
@@ -21026,7 +21875,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21075,8 +21924,7 @@
 {
 "label": "Payback",
 "value": "—",
-"unit": "years",
-"fmt": "1dp"
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -21103,7 +21951,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -21113,6 +21961,7 @@
 "new_w": 36.0,
 "motor_kw": 37.0,
 "flow": 100.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -21120,7 +21969,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21168,8 +22017,7 @@
 {
 "label": "Payback",
 "value": "—",
-"unit": "years",
-"fmt": "1dp"
+"fmt": "int"
 },
 {
 "label": "CO₂ avoided",
@@ -21196,7 +22044,7 @@
 "CO₂ at 0.71 kg/kWh (CEA CO2 baseline database (grid weighted average) — verify the latest version)."
 ],
 "table": null,
-"basis": "Affinity laws for pumps and fans; IS 12615 efficiency classes; CEA emission factor",
+"basis": "Affinity laws for pumps and fans, with static head; IS 12615 efficiency classes; CEA emission factor",
 "slug": "energy-savings",
 "title": "Energy savings",
 "inputs": {
@@ -21206,6 +22054,7 @@
 "new_w": 72.0,
 "motor_kw": 37.0,
 "flow": 70.0,
+"static_head": 0.0,
 "load_pct": 75.0,
 "eff_old": 0.88,
 "eff_new": 0.94,
@@ -21213,7 +22062,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21318,7 +22167,7 @@
 "sanctioned_kva": 112.0,
 "existing_md": 90.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21401,7 +22250,7 @@
 "inputs": {
 "kind": "solar"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21501,7 +22350,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21600,7 +22449,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21612,22 +22461,22 @@
 "result": {
 "headline": {
 "label": "Estimated monthly bill",
-"value": 562238.0,
+"value": 536250.0,
 "unit": "₹",
 "fmt": "inr"
 },
 "status": "ok",
-"verdict": "About ₹9.37 per unit all-in.",
+"verdict": "About ₹8.94 per unit all-in.",
 "items": [
 {
 "label": "Monthly bill",
-"value": 562238.0,
+"value": 536250.0,
 "unit": "₹",
 "fmt": "inr"
 },
 {
 "label": "Average cost per unit",
-"value": 9.37,
+"value": 8.94,
 "unit": "₹/kWh",
 "fmt": "2dp"
 }
@@ -21647,8 +22496,8 @@
 ],
 [
 "Time-of-day",
-"no ToD meter: +25% on 20% of units",
-24750.0
+"no ToD meter: no peak charge",
+0.0
 ],
 [
 "Fixed charges",
@@ -21663,18 +22512,19 @@
 [
 "Electricity tax",
 "5% of energy + ToD",
-25988.0
+24750.0
 ],
 [
 "Total",
 "",
-562238.0
+536250.0
 ]
 ]
 },
 "steps": [],
 "notes": [
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -21690,7 +22540,7 @@
 "tod_meter": false,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21766,7 +22616,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -21782,7 +22632,7 @@
 "tod_meter": false,
 "pf": 0.7
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21867,7 +22717,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify); there is no demand charge to save on LT."
+"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025)); there is no demand charge to save on LT."
 ],
 "status": "ok",
 "table": null,
@@ -21882,7 +22732,7 @@
 "nonlinear": 25.0,
 "ht": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21967,7 +22817,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -21982,7 +22832,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22070,7 +22920,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22158,7 +23008,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22246,7 +23096,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22343,7 +23193,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22440,7 +23290,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22520,7 +23370,7 @@
 "nonlinear": 12.6,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22595,7 +23445,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22694,7 +23544,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22836,7 +23686,7 @@
 "fault_ka": 6.0,
 "clear_s": 0.01
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 }
 ]

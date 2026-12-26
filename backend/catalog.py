@@ -61,8 +61,12 @@ ITEM_GROUPS = o(("cable", "Cables"), ("panel", "Panels"), ("transformer", "Trans
                 ("accessories", "Lugs, glands & accessories"), ("ev", "EV chargers"), ("solar", "Solar"),
                 ("dg_ups", "DG & UPS"), ("apfc", "APFC & capacitors"), ("civil", "Civil works"), ("labour", "Labour"),
                 ("tp", "Tools & plant"), ("other", "Other"))
-UNITS = o("nos", "m", "km", "set", "lot", "kg", "sqm", "cum", "ls", "day", "hour", "trip", "pair", "box", "roll", "litre", "kVA", "kW", "job")
-GST_RATES = o(("0", "0%"), ("5", "5%"), ("12", "12%"), ("18", "18%"), ("28", "28%"))
+UNITS = o(*((u, u) for u in ("nos", "m", "km", "set", "lot", "kg")), ("sqm", "sq m"), ("cum", "cu m"), ("ls", "lump sum"),
+          *((u, u) for u in ("day", "hour", "trip", "pair", "box", "roll", "litre", "kVA", "kW", "job")))
+# 12% and 28% ended on 21 Sep 2025 and stay only for older documents. 8.9% is a solar plant supplied and installed under one
+# contract: 70% of the value at 5% and 30% at 18%.
+GST_RATES = o(("18", "18%"), ("5", "5%"), ("8.9", "8.9% (solar plant with installation, 70:30)"), ("0", "0%"), ("40", "40%"),
+              ("12", "12% (before 22 Sep 2025)"), ("28", "28% (before 22 Sep 2025)"))
 TENDER_PORTALS = o(("gem", "GeM"), ("tntenders", "Tamil Nadu tenders portal"), ("cppp", "CPPP"),
                    ("private", "Private / client"), ("other", "Other"))
 PROJECT_STATUS = o("planned", "mobilising", "in_progress", "on_hold", "testing", "handed_over", "closed", "cancelled")
@@ -79,6 +83,28 @@ TEST_TYPES = o(("ir", "Insulation resistance"), ("earth", "Earth resistance"), (
                ("magnetic_balance", "Magnetic balance"), ("vector_group", "Vector group"),
                ("ht_cable", "HT cable HV / VLF"), ("ctpt", "CT / PT tests"), ("relay", "Relay tests"),
                ("breaker_timing", "Breaker timing"), ("panel_function", "Panel function check"), ("dg_load", "DG load test"))
+# What is read in each test, so the person at the site types only the values. The limit depends on the equipment and the
+# contract, so it is left for him to write.
+_PH = ("R", "Y", "B")
+READINGS = {
+    "ir": [(p, "MΩ") for p in ("R to Y", "Y to B", "B to R", "R to earth", "Y to earth", "B to earth")],
+    "earth": [(f"Pit {n}", "Ω") for n in (1, 2, 3, 4)] + [("All pits together", "Ω")],
+    "continuity": [(p, "Ω") for p in (*_PH, "Neutral", "Earth")],
+    "polarity": [("Phase and neutral at the sockets", ""), ("Switches in the phase wire", "")],
+    "rcd": [("Tripping current", "mA"), ("Tripping time at rated current", "ms"), ("Tripping time at 5 times rated current", "ms")],
+    "tx_ir": [(f"{w}, {t}", "MΩ") for w in ("HV to earth", "LV to earth", "HV to LV") for t in ("1 minute", "10 minutes")] + [("Polarisation index, HV to earth", "")],
+    "tx_ratio": [(f"{p} phase", "") for p in _PH],
+    "tx_winding": [(f"HV {p}", "Ω") for p in ("R to Y", "Y to B", "B to R")] + [(f"LV {p} to neutral", "mΩ") for p in _PH],
+    "oil_bdv": [(f"Reading {n}", "kV") for n in range(1, 7)] + [("Average", "kV")],
+    "magnetic_balance": [(f"{a} energised, {b}", "V") for a in _PH for b in _PH if a != b],
+    "vector_group": [("Vector group on the plate", ""), ("Vector group found", "")],
+    "ht_cable": [x for p in _PH for x in ((f"{p} phase, test voltage", "kV"), (f"{p} phase, leakage current", "mA"))] + [("Time held", "minutes")],
+    "ctpt": [(f"CT ratio, {p}", "") for p in _PH] + [(f"PT ratio, {p}", "") for p in _PH] + [("CT polarity", ""), ("PT polarity", "")],
+    "relay": [("Overcurrent, starts at", "A"), ("Overcurrent, trips in", "s"), ("Earth fault, starts at", "A"), ("Earth fault, trips in", "s")],
+    "breaker_timing": [(f"{a}, {p}", "ms") for a in ("Closing", "Opening") for p in _PH],
+    "panel_function": [(p, "") for p in ("Switches on and off from the front", "Trips from the relay", "Interlocks", "Meters and lamps", "Wiring and terminals")],
+    "dg_load": [("Load", "kW"), ("Voltage", "V"), ("Current", "A"), ("Frequency", "Hz"), ("Oil pressure", "bar"), ("Water temperature", "°C"), ("Hours run", "h")],
+}
 ASSET_KINDS = o(("transformer", "Transformer"), ("ht_panel", "HT panel / VCB"), ("lt_panel", "LT panel"),
                 ("rmu", "RMU"), ("dg", "DG set"), ("earth_pit", "Earth pit"), ("apfc", "APFC panel"), ("ups", "UPS"),
                 ("cable", "Cable / feeder"), ("ev_charger", "EV charger"), ("solar_inverter", "Solar inverter"),
@@ -96,8 +122,9 @@ DEPARTMENTS = o(("f1", "BD & Estimation"), ("f2", "Engineering, Design & T&C"), 
 TRADES = o("electrician", "wireman", "helper", "lineman", ("cable_jointer", "Cable jointer"), "welder", "rigger",
            "supervisor", "fabricator", "driver", "civil_mason")
 PAY_MODES = o(("upi", "UPI"), ("neft", "NEFT / RTGS"), ("cheque", "Cheque"), ("cash", "Cash"), ("card", "Card"))
-EXPENSE_CATS = o("fuel", "travel", "food", ("site_petty", "Site petty"), "tools", "repairs", "rent", "utilities",
-                 ("liaison_fees", "Liaison fees"), "printing", "communication", "other")
+EXPENSE_CATS = o("fuel", "travel", "food", ("site_petty", "Site petty"), ("wages", "Site wages"), ("hire", "Crane & equipment hire"), "tools",
+                 "repairs", "rent", "utilities", ("liaison_fees", "Liaison fees"), "printing", "communication", ("bank_charges", "Bank charges"),
+                 ("tax_payment", "GST / TDS / PF paid (not a cost)"), "other")
 PRODUCT_CATS = o(("panels", "Panels"), ("transformers", "Transformers"), ("cables", "Cables"),
                  ("switchgear", "Switchgear"), ("lighting", "Lighting"), ("earthing", "Earthing & LPS"),
                  ("ev_chargers", "EV chargers"), ("solar", "Solar"), ("apfc", "APFC & power quality"), ("dg_ups", "DG & UPS"))

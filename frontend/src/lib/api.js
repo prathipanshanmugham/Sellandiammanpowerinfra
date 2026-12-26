@@ -25,6 +25,15 @@ api.interceptors.response.use(
   },
 );
 
+// While a lesson walks over the real screens nothing may change by mistake: every write is stopped before it leaves, and the
+// form or the button says so. Signing in, the lesson's own bookmarks and read notifications still go through.
+let lessonNote = "";
+export const setLessonNote = (text) => { lessonNote = text || ""; };
+api.interceptors.request.use((cfg) => {
+  if (!lessonNote || /^(get|head|options)$/i.test(cfg.method || "get") || /^\/(auth|me\/preferences|notifications)/.test(cfg.url || "")) return cfg;
+  return Promise.reject({ lesson: true, config: cfg, response: { status: 409, data: { detail: lessonNote } } });
+});
+
 export function errMsg(e) {
   const d = e?.response?.data?.detail;
   if (!e?.response) return "Couldn't reach the server. Check your connection and try again.";

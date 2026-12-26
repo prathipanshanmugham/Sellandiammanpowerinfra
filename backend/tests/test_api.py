@@ -54,8 +54,10 @@ def test_hidden_cost_fields(as_role):
 
 def test_numbering_format(as_role):
     c = as_role("director")
-    inv = c.get("/e/invoices").json()["items"][0]
-    assert re.fullmatch(r"SPI/(PDR|ERD|CBE|HO)/INV/\d{2}-\d{2}/\d{4}", inv["code"]), inv["code"]
+    inv = c.get("/e/invoices", params={"status": "issued"}).json()["items"][0]
+    assert re.fullmatch(r"(PDR|ERD|CBE|HO)/\d{2}-\d{2}/\d{4}", inv["code"]) and len(inv["code"]) <= 16, inv["code"]  # GST: at most 16
+    po = c.get("/e/purchase_orders").json()["items"][0]
+    assert re.fullmatch(r"SPI/(PDR|ERD|CBE|HO)/PO/\d{2}-\d{2}/\d{4}", po["code"]), po["code"]
     lead = c.get("/e/leads").json()["items"][0]
     assert re.fullmatch(r"LEAD-\d{4}-\d{4}", lead["code"])
 

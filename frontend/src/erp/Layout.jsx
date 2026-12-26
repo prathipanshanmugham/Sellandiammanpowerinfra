@@ -2,21 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { useInstallFlow } from "@/components/InstallApp";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import * as RDialog from "@radix-ui/react-dialog";
-import { Command } from "cmdk";
-import { Menu as MenuIcon, X, Search, Bell, ChevronDown, LogOut, User, ExternalLink, Building2, CheckCheck, Moon, Sun, Download, CircleHelp, Plus, History, Keyboard } from "lucide-react";
-import { api, branchApi, useBranchPick, useDebounced, useMedia, store, IS_DEMO } from "@/lib/api";
+import { X, Search, Bell, ChevronDown, ChevronRight, LogOut, User, ExternalLink, Building2, CheckCheck, Moon, Sun, Download, CircleHelp, Plus, LayoutGrid, BookOpen, Keyboard } from "lucide-react";
+import { api, branchApi, useBranchPick, store, IS_DEMO } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn, lower } from "@/lib/utils";
 import { ago, initials } from "@/lib/format";
-import { Logo } from "@/components/brand/Logo";
+import { Logo, Mark } from "@/components/brand/Logo";
 import { Icon } from "@/components/ui/icons";
-import { Kbd, Skeleton, Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuLabel, Popover, PopoverTrigger, PopoverContent, Badge, Button } from "@/components/ui/kit";
-import { useApi, useInvalidate } from "./lib";
-import { buildNav, specialFor } from "./nav";
-import { describe, keywords, goKeyFor, GO } from "./guide";
-import { useErpKeys, GoHint, HelpDialog, KeyHint, remember, recent, MOD, FINE } from "./keys";
-import { Empty } from "@/components/ui/kit";
+import { Skeleton, Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuLabel, Popover, PopoverTrigger, PopoverContent, Badge, Button, Empty, keepForTour } from "@/components/ui/kit";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { useApi, useInvalidate } from "./lib";
+import { APPROVALS, LEARN, addList, allItems, areaOf, barAreas, buildAreas, specialFor } from "./nav";
+import { GO } from "./guide";
+import { useErpKeys, GoHint, KeysDialog, KeyHint, remember, MOD } from "./keys";
+import { Find } from "./Find";
+import { HelpPanel } from "./learn/HelpPanel";
+import { TourHost } from "./learn/Tour";
+import { LearnProvider } from "./learn/lessons";
 
 // Demo-only banner slot (role switcher) supplied by the preview build
 let demoBar = null;
@@ -28,64 +30,71 @@ function useTheme() {
   return [t, setT];
 }
 
-function Sidebar({ sections, onNavigate, counts }) {
+// ------------------------------------------------------------------ the menu (computers)
+const ROW = "relative flex min-h-[42px] items-center gap-3 rounded-md px-3 text-[15px] text-white/85 hover:bg-white/[.07] hover:text-white";
+const Count = ({ n }) => (n > 0 ? <span className="ml-auto rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-ink tabular">{n > 99 ? "99+" : n}</span> : null);
+
+function SideMenu({ areas, here, waiting }) {
   const loc = useLocation();
-  const { meta } = useAuth();
-  const [closed, setClosed] = useState(() => store.get("spi_nav_closed", {}));
-  const toggle = (n) => { const c = { ...closed, [n]: !closed[n] }; setClosed(c); store.set("spi_nav_closed", c); };
+  const on = (i) => loc.pathname === i.to || loc.pathname.startsWith(`${i.to}/`) || i.also?.some((k) => loc.pathname.startsWith(`/erp/e/${k}`));
   return (
-    <nav aria-label="Staff menu" className="scrollbar-thin flex-1 overflow-y-auto px-2 pb-6">
-      {sections.map((s) => {
-        const active = s.items.some((i) => loc.pathname === i.to || (i.to !== "/erp" && loc.pathname.startsWith(`${i.to}/`)));
-        const open = active || !closed[s.name];
-        return (
-          <div key={s.name} className="mt-3">
-            <button type="button" onClick={() => toggle(s.name)} aria-expanded={open} className="flex w-full items-center justify-between rounded px-2 py-1 text-[13px] font-semibold text-white/65 hover:text-white/85">
-              {s.name}<ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />
-            </button>
-            {open && (
-              <ul className="mt-0.5 space-y-px">
-                {s.items.map((i) => (
-                  <li key={i.to}>
-                    <NavLink to={i.to} end={i.end} onClick={onNavigate} title={[describe(i, meta), goKeyFor(i.to) && `Shortcut: G then ${goKeyFor(i.to).toUpperCase()}`].filter(Boolean).join("\n") || undefined}
-                      className={({ isActive }) => cn("flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[14.5px] text-white/85 hover:bg-white/[.06] hover:text-white", (isActive || (!i.end && loc.pathname.startsWith(`${i.to}/`))) && "bg-white/[.09] font-medium text-white")}>
-                      <Icon name={i.icon} className="h-4 w-4 shrink-0 text-white/65" />
-                      <span className="truncate">{i.label}</span>
-                      {i.badge && counts?.[i.badge] > 0 && <span className="ml-auto rounded-full bg-signal px-1.5 text-[12px] font-bold text-ink tabular">{counts[i.badge]}</span>}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        );
-      })}
+    <nav aria-label="Staff menu" className="scrollbar-thin flex-1 overflow-y-auto px-2.5 pb-4 pt-1">
+      <ul className="space-y-0.5" data-tour="menu">
+        <li><NavLink to="/erp" end data-tour="home" className={({ isActive }) => cn(ROW, isActive && "bg-white/[.1] font-semibold text-white")}><Icon name="house" className="h-[18px] w-[18px] shrink-0 text-white/70" />Home</NavLink></li>
+        {waiting !== null && <li><NavLink to={APPROVALS.to} data-tour="approvals" className={({ isActive }) => cn(ROW, isActive && "bg-white/[.1] font-semibold text-white")}><Icon name={APPROVALS.icon} className="h-[18px] w-[18px] shrink-0 text-white/70" />Approvals<Count n={waiting} /></NavLink></li>}
+        {areas.map((a) => {
+          const open = here?.key === a.key;
+          const list = [...a.main, ...(a.more.length ? [{ to: `/erp/area/${a.key}`, label: "More", hub: true }] : [])];
+          return (
+            <li key={a.key}>
+              <Link to={a.to} data-tour={`area-${a.key}`} aria-expanded={list.length > 1 ? open : undefined} className={cn(ROW, open && "font-semibold text-white")}>
+                <Icon name={a.icon} className={cn("h-[18px] w-[18px] shrink-0", open ? "text-signal" : "text-white/70")} />{a.label}
+                {list.length > 1 && <ChevronRight className={cn("ml-auto h-4 w-4 text-white/45 transition-transform", open && "rotate-90")} aria-hidden="true" />}
+              </Link>
+              {open && list.length > 1 && (
+                <ul className="mb-1.5 ml-[21px] mt-0.5 border-l border-white/15 pl-2.5">
+                  {list.map((i) => {
+                    const now = i.hub ? false : on(i);
+                    return (
+                      <li key={i.to + i.label}>
+                        <Link to={i.to} data-tour={`item-${i.key || i.id || "more"}`} aria-current={now ? "page" : undefined} className={cn("flex min-h-[34px] items-center rounded-md px-2.5 text-[14.5px] text-white/75 hover:bg-white/[.07] hover:text-white", now && "bg-white/[.1] font-semibold text-white", i.hub && "text-white/60")}>{i.label}{i.hub && <ChevronRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />}</Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
 
-function BranchPicker() {
+// ------------------------------------------------------------------ branch, notifications, account
+function useBranches() {
   const { user } = useAuth();
   const pick = useBranchPick();
   const { data: all } = useApi("/branches/all", null, { staleTime: 10 * 60e3 });
   const invalidate = useInvalidate();
-  const allowed = useMemo(() => {
-    if (!all) return [];
-    return user.branch_ids?.length ? all.filter((b) => user.branch_ids.includes(b.id)) : all;
-  }, [all, user]);
-  if (!all || allowed.length < 2) return null;
-  const cur = allowed.find((b) => b.id === pick);
+  const list = useMemo(() => (!all ? [] : user.branch_ids?.length ? all.filter((b) => user.branch_ids.includes(b.id)) : all).map((b) => ({ ...b, short: b.name.replace("Head office — ", "") })), [all, user]);
+  return { list, pick, cur: list.find((b) => b.id === pick), set: (id) => { branchApi.set(id); invalidate(); } };
+}
+
+function BranchPicker() {
+  const { list, pick, cur, set } = useBranches();
+  if (list.length < 2) return null;
   return (
     <Menu>
       <MenuTrigger asChild>
-        <button type="button" className="hidden h-9 items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 text-sm hover:bg-canvas md:flex">
-          <Building2 className="h-4 w-4 text-muted" /><span className="max-w-[140px] truncate">{cur ? cur.name.replace("Head office — ", "") : "All branches"}</span><ChevronDown className="h-3.5 w-3.5 text-muted" />
+        <button type="button" data-tour="branch" className="hidden h-10 items-center gap-1.5 rounded-md border border-edge bg-surface px-3 text-sm hover:bg-canvas lg:flex">
+          <Building2 className="h-4 w-4 text-muted" /><span className="max-w-[130px] truncate">{cur ? cur.short : "All branches"}</span><ChevronDown className="h-3.5 w-3.5 text-muted" />
         </button>
       </MenuTrigger>
       <MenuContent align="end">
-        <MenuLabel>Show records for</MenuLabel>
-        <MenuItem onSelect={() => { branchApi.set(""); invalidate(); }}>{!pick && <CheckCheck className="h-4 w-4" />}All my branches</MenuItem>
-        {allowed.map((b) => <MenuItem key={b.id} onSelect={() => { branchApi.set(b.id); invalidate(); }}>{pick === b.id && <CheckCheck className="h-4 w-4" />}{b.name}</MenuItem>)}
+        <MenuLabel>Show records of</MenuLabel>
+        <MenuItem onSelect={() => set("")}>{!pick && <CheckCheck className="h-4 w-4" />}All branches</MenuItem>
+        {list.map((b) => <MenuItem key={b.id} onSelect={() => set(b.id)}>{pick === b.id && <CheckCheck className="h-4 w-4" />}{b.short}</MenuItem>)}
       </MenuContent>
     </Menu>
   );
@@ -100,19 +109,19 @@ function Notifications() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="relative flex h-9 w-9 items-center justify-center rounded-md text-fg/80 hover:bg-fg/5 hover:text-fg" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-          <Bell className="h-[18px] w-[18px]" />
-          {unread > 0 && <span className="absolute right-1 top-1 min-w-[16px] rounded-full bg-bad px-1 text-center text-[11px] font-bold leading-4 text-white tabular">{unread > 99 ? "99+" : unread}</span>}
+        <button type="button" data-tour="bell" className="relative flex h-10 w-10 items-center justify-center rounded-md text-fg/80 hover:bg-fg/5 hover:text-fg" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+          <Bell className="h-5 w-5" />
+          {unread > 0 && <span className="absolute right-0.5 top-0.5 min-w-[17px] rounded-full bg-bad px-1 text-center text-[11px] font-bold leading-[17px] text-white tabular">{unread > 99 ? "99+" : unread}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(380px,calc(100vw-24px))] p-0">
-        <div className="flex items-center justify-between border-b border-edge px-4 py-2.5"><p className="text-sm font-semibold">Notifications</p>{unread > 0 && <button type="button" onClick={readAll} className="tap text-xs text-cable hover:underline">Mark all read</button>}</div>
+        <div className="flex items-center justify-between border-b border-edge px-4 py-2.5"><p className="text-sm font-semibold">Notifications</p>{unread > 0 && <button type="button" onClick={readAll} className="tap text-xs link">Mark all read</button>}</div>
         <ul className="max-h-[60vh] divide-y divide-edge overflow-y-auto">
-          {!data?.items.length && <li className="px-4 py-8 text-center text-sm text-muted">You're all caught up</li>}
+          {!data?.items.length && <li className="px-4 py-8 text-center text-sm text-muted">Nothing new</li>}
           {data?.items.slice(0, 30).map((n) => (
             <li key={n.id}>
               <button type="button" onClick={async () => { setOpen(false); if (!n.read) api.post("/notifications/read", { ids: [n.id] }).then(() => refetch()); if (n.link) nav(n.link); }}
-                className={cn("block w-full px-4 py-2.5 text-left hover:bg-canvas", !n.read && "bg-signal-soft/30")}>
+                className={cn("block w-full px-4 py-2.5 text-left hover:bg-canvas", !n.read && "bg-signal-soft/40")}>
                 <p className={cn("text-sm", !n.read && "font-semibold")}>{n.title}</p>
                 {n.body && <p className="line-clamp-2 text-xs text-muted">{n.body}</p>}
                 <p className="mt-0.5 text-[12px] text-muted">{ago(n.created_at)}</p>
@@ -125,196 +134,195 @@ function Notifications() {
   );
 }
 
-// Things people add most, offered first when the search box is empty
-const QUICK_NEW = ["leads", "activities", "dprs", "purchase_requests", "tickets", "expenses", "tasks"];
-const HELP_ITEM = { to: "#help", label: "Help & keyboard shortcuts", Ic: CircleHelp, section: "Help", kw: "help shortcuts keyboard keys how guide", desc: "" };
-const ME_ITEM = { to: "/erp/me", label: "My profile & attendance", Ic: User, section: "You" };
-const GROUP = "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted";
-const ITEM = "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[selected=true]:bg-fg/5";
-
-function Palette({ open, setOpen, sections, onHelp }) {
-  const nav = useNavigate();
+// ------------------------------------------------------------------ "+ New"
+function AddGrid({ onPick, onMore }) {
   const { meta, user } = useAuth();
-  const fine = useMedia(FINE);
-  const [q, setQ] = useState("");
-  const dq = useDebounced(q, 220);
-  const { data: hits } = useApi(dq.trim().length >= 2 ? "/search" : null, { q: dq.trim() });
-  useEffect(() => { if (!open) setQ(""); }, [open]);
-  const items = useMemo(() => [...sections.flatMap((s) => s.items.map((i) => ({ ...i, section: s.name }))), ME_ITEM, HELP_ITEM]
-    .map((i) => ({ ...i, desc: i.desc ?? describe(i, meta), kw: i.kw ?? keywords(i) })), [sections, meta]);
-  const creatable = useMemo(() => Object.entries(meta?.entities || {})
-    .filter(([, e]) => (e.perm || "").includes("w") && !e.readonly && e.key !== "approvals")
-    .map(([k, e]) => ({ key: k, label: `New ${lower(e.label)}`, plural: e.plural, icon: e.icon, kw: keywords({ key: k }) })), [meta]);
-  const ql = q.trim().toLowerCase();
-  const asNew = /^(new|add|create|\+)\b\s*/.test(ql);
-  const words = ql.replace(/^(new|add|create|\+)\b\s*/, "").split(/\s+/).filter(Boolean);
-  const score = (label, other) => {
-    const l = label.toLowerCase();
-    if (!words.length) return 1;
-    if (!words.every((w) => l.includes(w) || other.includes(w))) return 0;
-    return (l.startsWith(words[0]) ? 4 : 0) + words.filter((w) => l.includes(w)).length * 2 + 1;
-  };
-  const pages = ql && !asNew ? items.map((i) => [i, score(lower(i.label), `${i.section} ${i.kw} ${i.desc}`.toLowerCase())]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([i]) => i) : [];
-  const news = ql
-    ? creatable.map((c) => [c, score(c.label.replace(/^New /, ""), `${c.plural} ${c.kw}`.toLowerCase())]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, asNew ? 8 : 3).map(([c]) => c)
-    : QUICK_NEW.map((k) => creatable.find((c) => c.key === k)).filter(Boolean).slice(0, 4);
-  const recents = ql ? [] : recent(user?.id).slice(0, 6);
-  const go = (to) => { setOpen(false); if (to === "#help") onHelp(); else nav(to); };
-  const goItem = (i) => (
-    <Command.Item key={i.to} value={`page:${i.to}`} onSelect={() => go(i.to)} className={ITEM}>
-      {i.Ic ? <i.Ic className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" /> : <Icon name={i.icon} className="h-4 w-4 shrink-0 text-muted" />}
-      <span className="min-w-0"><span className="block truncate">{i.label}</span>{ql && i.desc && <span className="block truncate text-xs text-muted">{i.desc}</span>}</span>
-      <span className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted">{goKeyFor(i.to) && <KeyHint k={`G ${goKeyFor(i.to).toUpperCase()}`} />}<span className="hidden sm:inline">{i.section}</span></span>
-    </Command.Item>
-  );
-  const newGroup = news.length > 0 && (
-    <Command.Group heading="Add new" className={cn("mt-1", GROUP)}>
-      {news.map((c) => (
-        <Command.Item key={c.key} value={`new:${c.key}`} onSelect={() => go(`/erp/e/${c.key}?new=1`)} className={ITEM}>
-          <Plus className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" /><span className="truncate">{c.label}</span><span className="ml-auto hidden shrink-0 text-xs text-muted sm:inline">{c.plural}</span>
-        </Command.Item>
-      ))}
-    </Command.Group>
-  );
+  const list = addList(meta, user?.role);
   return (
-    <RDialog.Root open={open} onOpenChange={setOpen}>
+    <>
+      <ul className="grid grid-cols-2 gap-1.5">
+        {list.map((x) => (
+          <li key={x.key}><button type="button" onClick={() => onPick(`/erp/e/${x.key}?new=1`)} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-md border border-edge px-3 text-left text-[15px] leading-tight hover:border-fg/30 hover:bg-canvas">
+            <Icon name={x.icon} className="h-[18px] w-[18px] shrink-0 text-muted" /><span className="min-w-0">{x.label}</span></button></li>
+        ))}
+      </ul>
+      <button type="button" onClick={onMore} className="mt-1.5 flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-[15px] text-muted hover:bg-canvas hover:text-fg"><Search className="h-[18px] w-[18px]" />Something else…</button>
+    </>
+  );
+}
+
+function BottomSheet({ open, onOpenChange, title, children }) {
+  return (
+    <RDialog.Root open={open} onOpenChange={onOpenChange}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-50 bg-ink/50" />
-        <RDialog.Content className="fixed left-1/2 top-[8vh] z-50 w-[calc(100vw-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-surface shadow-pop sm:top-[12vh]" aria-describedby={undefined}>
-          <RDialog.Title className="sr-only">Search</RDialog.Title>
-          <Command shouldFilter={false} loop>
-            <div className="flex items-center gap-2 border-b border-edge px-4"><Search className="h-4 w-4 text-muted" />
-              <Command.Input value={q} onValueChange={setQ} placeholder="Search records, screens, or type “new”…" className="h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none focus-visible:shadow-none focus-visible:outline-none" autoFocus /><span className="kbd-hint"><Kbd>Esc</Kbd></span></div>
-            <Command.List className="max-h-[60vh] overflow-y-auto p-2">
-              <Command.Empty className="px-3 py-6 text-center text-sm text-muted">{ql.length < 2 ? "Type a name, number or what you want to do" : "Nothing found. Try another word, such as “indent”, “salary” or “breakdown”."}</Command.Empty>
-              {recents.length > 0 && (
-                <Command.Group heading="Recently opened" className={GROUP}>
-                  {recents.map((r) => (
-                    <Command.Item key={r.to} value={`recent:${r.to}`} onSelect={() => go(r.to)} className={ITEM}>
-                      {r.icon ? <Icon name={r.icon} className="h-4 w-4 shrink-0 text-muted" /> : <History className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />}<span className="truncate">{r.label}</span><span className="ml-auto hidden shrink-0 text-xs text-muted sm:inline">{r.sub}</span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              )}
-              {asNew && newGroup}
-              {pages.length > 0 && <Command.Group heading="Screens" className={cn("mt-1", GROUP)}>{pages.map(goItem)}</Command.Group>}
-              {hits?.length > 0 && (
-                <Command.Group heading="Records" className={cn("mt-1", GROUP)}>
-                  {hits.map((h) => (
-                    <Command.Item key={`${h.entity}:${h.id}`} value={`rec:${h.entity}:${h.id}`} onSelect={() => go(`/erp/e/${h.entity}/${h.id}`)} className={ITEM}>
-                      <Icon name={h.icon} className="h-4 w-4 shrink-0 text-muted" /><span className="truncate">{h.title}</span>{h.code && h.code !== h.title && <span className="shrink-0 text-xs text-muted tabular">{h.code}</span>}<span className="ml-auto shrink-0 text-xs text-muted">{h.entity_label}</span>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              )}
-              {!asNew && newGroup}
-            </Command.List>
-            {fine && <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-edge px-4 py-2 text-xs text-muted"><span><Kbd>↑</Kbd> <Kbd>↓</Kbd> move</span><span><Kbd>Enter</Kbd> open</span><button type="button" onClick={() => go("#help")} className="ml-auto inline-flex items-center gap-1 hover:text-fg"><Keyboard className="h-3.5 w-3.5" aria-hidden="true" />All shortcuts <Kbd>{MOD} /</Kbd></button></div>}
-          </Command>
+        <RDialog.Content aria-describedby={undefined} onInteractOutside={keepForTour} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88vh] max-w-2xl flex-col rounded-t-2xl bg-surface shadow-pop focus:outline-none">
+          <div className="flex items-center justify-between border-b border-edge py-2 pl-5 pr-2"><RDialog.Title className="font-display text-lg font-semibold">{title}</RDialog.Title>
+            <RDialog.Close asChild><button type="button" className="flex h-11 w-11 items-center justify-center rounded-md text-muted hover:bg-fg/5" aria-label="Close"><X className="h-5 w-5" /></button></RDialog.Close></div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>{children}</div>
         </RDialog.Content>
       </RDialog.Portal>
     </RDialog.Root>
   );
 }
 
+// ------------------------------------------------------------------ phones and tablets: bar at the bottom, areas in a sheet
+const TAB = "flex min-h-[58px] flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium text-fg/70";
+function BottomBar({ areas, here, onAdd, onMenu, menuOpen, waiting }) {
+  const { user } = useAuth();
+  const loc = useLocation();
+  const [a, b] = barAreas(areas, user?.role);
+  const tab = (x) => x && (
+    <Link key={x.key} to={x.to} data-tour={`bar-${x.key}`} aria-current={here?.key === x.key ? "page" : undefined} className={cn(TAB, here?.key === x.key && "text-fg")}>
+      <Icon name={x.icon} className={cn("h-[22px] w-[22px]", here?.key === x.key ? "text-fg" : "text-muted")} />{x.label}{here?.key === x.key && <span className="absolute top-0 h-[3px] w-9 rounded-b bg-signal" aria-hidden="true" />}
+    </Link>
+  );
+  const home = loc.pathname === "/erp" || loc.pathname === APPROVALS.to;
+  const showMenu = !areas.some((x) => (x === a || x === b) && here?.key === x.key) && !home && here;
+  return (
+    <nav aria-label="Main" data-tour="bar" className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-surface lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="mx-auto flex max-w-2xl items-stretch [&>*]:relative">
+        <Link to="/erp" data-tour="bar-home" aria-current={home ? "page" : undefined} className={cn(TAB, home && "text-fg")}><span className="relative"><Icon name="house" className={cn("h-[22px] w-[22px]", home ? "text-fg" : "text-muted")} />{waiting > 0 && <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-bad ring-2 ring-surface" aria-label={`${waiting} approvals waiting`} />}</span>Home{home && <span className="absolute top-0 h-[3px] w-9 rounded-b bg-signal" aria-hidden="true" />}</Link>
+        {tab(a)}
+        <button type="button" onClick={onAdd} data-tour="new" className="flex flex-1 flex-col items-center justify-center" aria-label="Add new"><span className="flex h-11 w-11 items-center justify-center rounded-lg bg-signal text-ink"><Plus className="h-6 w-6" strokeWidth={2.4} /></span></button>
+        {tab(b)}
+        <button type="button" onClick={onMenu} data-tour="bar-menu" aria-expanded={menuOpen} className={cn(TAB, (showMenu || menuOpen) && "text-fg")}><LayoutGrid className={cn("h-[22px] w-[22px]", showMenu ? "text-fg" : "text-muted")} />{showMenu ? here.label : "Menu"}{showMenu && <span className="absolute top-0 h-[3px] w-9 rounded-b bg-signal" aria-hidden="true" />}</button>
+      </div>
+    </nav>
+  );
+}
+
+function MenuSheet({ open, setOpen, areas, waiting, theme, setTheme, install, onSignOut }) {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const { list, pick, set } = useBranches();
+  const go = (to) => { setOpen(false); nav(to); };
+  const line = "flex min-h-[46px] w-full items-center gap-3 rounded-md px-2 text-left text-[15px] hover:bg-canvas";
+  return (
+    <BottomSheet open={open} onOpenChange={setOpen} title="Menu">
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {areas.map((a) => (
+          <li key={a.key}><button type="button" onClick={() => go(a.to)} data-tour={`sheet-${a.key}`} className="flex w-full items-center gap-3 rounded-lg border border-edge p-3 text-left active:bg-canvas">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-ink text-signal"><Icon name={a.icon} className="h-5 w-5" /></span>
+            <span className="min-w-0"><span className="block text-[16px] font-semibold leading-tight">{a.label}</span><span className="mt-0.5 block truncate text-[13px] text-muted">{a.main.slice(0, 4).map((i) => i.label).join(", ")}</span></span>
+          </button></li>
+        ))}
+      </ul>
+      {list.length > 1 && (
+        <label className="mt-4 block text-sm"><span className="mb-1 block font-medium">Show records of</span>
+          <span className="relative block"><select value={pick} onChange={(e) => set(e.target.value)} className="h-11 w-full appearance-none rounded-md border border-edge bg-surface px-3 pr-9"><option value="">All branches</option>{list.map((b) => <option key={b.id} value={b.id}>{b.short}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" /></span></label>
+      )}
+      <ul className="mt-3 border-t border-edge pt-2">
+        <li><button type="button" className={line} onClick={() => go(LEARN.to)}><BookOpen className="h-5 w-5 text-muted" />Learn: how to use the app</button></li>
+        {waiting !== null && <li><button type="button" className={line} onClick={() => go(APPROVALS.to)}><Icon name={APPROVALS.icon} className="h-5 w-5 text-muted" />Approvals{waiting > 0 && <Badge tone="signal" className="ml-auto">{waiting} waiting</Badge>}</button></li>}
+        <li><button type="button" className={line} onClick={() => go("/erp/me")}><User className="h-5 w-5 text-muted" />{user?.name}: profile & attendance</button></li>
+        <li><button type="button" className={line} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="h-5 w-5 text-muted" /> : <Moon className="h-5 w-5 text-muted" />}{theme === "dark" ? "Light colours" : "Dark colours"}</button></li>
+        {install.show && <li><button type="button" className={line} onClick={() => { setOpen(false); install.start(); }}><Download className="h-5 w-5 text-muted" />Install the app</button></li>}
+        <li><Link to="/" className={line}><ExternalLink className="h-5 w-5 text-muted" />Open the website</Link></li>
+        <li><button type="button" className={line} onClick={onSignOut}><LogOut className="h-5 w-5 text-muted" />Sign out</button></li>
+      </ul>
+    </BottomSheet>
+  );
+}
+
+// ------------------------------------------------------------------ layout
 export default function ErpLayout() {
+  return <LearnProvider><Shell /></LearnProvider>;
+}
+
+function Shell() {
   const { user, meta, logout } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
-  const [drawer, setDrawer] = useState(false);
-  const [palette, setPalette] = useState(false);
+  const [find, setFind] = useState(null); // null = closed, text = open with this text
+  const [sheet, setSheet] = useState(""); // "", "add" or "menu" (phones)
+  const [addOpen, setAddOpen] = useState(false);
   const [help, setHelp] = useState(false);
+  const [keys, setKeys] = useState(false);
   const [theme, setTheme] = useTheme();
-  const sections = useMemo(() => buildNav(meta, user), [meta, user]);
-  const goTargets = useMemo(() => { const open = new Set(sections.flatMap((x) => x.items.map((i) => i.to))); return GO.filter((g) => g[1] === "/erp/me" || open.has(g[1])); }, [sections]);
-  const openHelp = () => { setPalette(false); setHelp(true); };
-  const goHint = useErpKeys({ goTargets, openPalette: () => setPalette((x) => !x), openHelp });
+  const areas = useMemo(() => buildAreas(meta, user), [meta, user]);
+  const here = useMemo(() => areaOf(areas, loc.pathname), [areas, loc.pathname]);
+  const goTargets = useMemo(() => { const open = new Set(["/erp", "/erp/me", LEARN.to, ...allItems(areas).flatMap((i) => [i.to, ...(i.also || []).map((k) => `/erp/e/${k}`)])]); if (user?.permissions?.approvals) open.add(APPROVALS.to); return GO.filter((g) => open.has(g[1])); }, [areas, user]);
+  const goHint = useErpKeys({ goTargets, openFind: () => setFind((x) => (x === null ? "" : null)), openHelp: () => setHelp((x) => !x), openKeys: () => setKeys(true) });
   const sp = specialFor(loc.pathname);
-  const blocked = !!(sp?.need && !(user?.permissions?.[sp.need[0]] || "").includes(sp.need[1]));
+  const blocked = !!(sp?.need && !(user?.permissions?.[sp.need[0]] || "").includes(sp.need[1])) || (sp?.full && meta && !meta.entities.bank_accounts);
   const { data: inbox } = useApi(user ? "/approvals/inbox" : null, null, { refetchInterval: 120e3 });
-  useEffect(() => { setDrawer(false); }, [loc.pathname]);
+  const approver = (user?.permissions?.approvals || "").includes("a");
+  const waiting = approver || inbox?.count > 0 || inbox?.my_requests?.length > 0 ? inbox?.count || 0 : null; // nobody who never approves anything needs the entry
+  useEffect(() => { setSheet(""); setAddOpen(false); setHelp(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  // screens for "Opened last" (records remember themselves once loaded)
   useEffect(() => {
-    const h = () => openHelp();
-    const sr = () => setPalette(true);
-    window.addEventListener("spi:help", h);
-    window.addEventListener("spi:search", sr);
-    return () => { window.removeEventListener("spi:help", h); window.removeEventListener("spi:search", sr); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // remember screens for "Recently opened" in search (records remember themselves once loaded)
-  useEffect(() => {
-    const hit = sections.flatMap((x) => x.items.map((i) => ({ ...i, section: x.name }))).find((i) => i.to === loc.pathname);
-    if (hit) remember(user?.id, { to: hit.to, label: hit.label, sub: hit.section, icon: hit.icon });
-  }, [loc.pathname, sections, user?.id]);
+    const hit = allItems(areas).find((i) => i.to === loc.pathname);
+    if (hit) remember(user?.id, { to: hit.to, label: hit.label, sub: hit.area, icon: hit.icon });
+  }, [loc.pathname, areas, user?.id]);
   const install = useInstallFlow(loc.pathname);
-  const [hideTip, setHideTip] = useState(() => { try { return localStorage.getItem("spi_install_tip") === "1"; } catch { return false; } });
-  const dismissTip = () => { setHideTip(true); try { localStorage.setItem("spi_install_tip", "1"); } catch { /* private mode */ } };
+  const signOut = async () => { await logout(); nav("/erp/login"); };
   const DemoBar = IS_DEMO ? demoBar : null;
-  const side = (
-    <>
-      <div className="flex h-14 shrink-0 items-center px-4"><Link to="/erp" aria-label="Dashboard"><Logo theme="dark" compact /></Link></div>
-      <Sidebar sections={sections} counts={{ approvals: inbox?.count }} onNavigate={() => setDrawer(false)} />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 p-3 text-xs text-white/65" style={{ paddingBottom: "max(.75rem, env(safe-area-inset-bottom))" }}>
-        <Link to="/" className="inline-flex min-h-[32px] items-center gap-1 hover:text-white">Open the website<ExternalLink className="h-3 w-3" /></Link>
-        {install.show && <button type="button" onClick={install.start} className="inline-flex min-h-[32px] items-center gap-1 hover:text-white"><Download className="h-3 w-3" />Install the app</button>}
-      </div>
-    </>
-  );
+  const canAdd = addList(meta, user?.role).length > 0;
   return (
     <div className={cn("min-h-screen bg-canvas", DemoBar && "pt-10")}>
       {DemoBar && <DemoBar />}
-      <aside className={cn("fixed bottom-0 left-0 z-30 hidden w-[248px] flex-col bg-ink lg:flex", DemoBar ? "top-10" : "top-0")}>{side}</aside>
-      {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/50" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-ink" style={{ paddingLeft: "env(safe-area-inset-left)", boxSizing: "content-box" }}>{side}<button type="button" onClick={() => setDrawer(false)} className="absolute right-2 top-3 rounded-md p-2 text-white/85" aria-label="Close menu"><X className="h-5 w-5" /></button></aside>
+      <aside className={cn("fixed bottom-0 left-0 z-30 hidden w-[232px] flex-col bg-ink lg:flex", DemoBar ? "top-10" : "top-0")}>
+        <div className="flex h-16 shrink-0 items-center px-4"><Link to="/erp" aria-label="Home"><Logo theme="dark" compact /></Link></div>
+        <SideMenu areas={areas} here={here} waiting={waiting} />
+        <div className="border-t border-white/10 px-2.5 py-2">
+          <NavLink to={LEARN.to} data-tour="learn" className={({ isActive }) => cn(ROW, isActive && "bg-white/[.1] font-semibold text-white")}><BookOpen className="h-[18px] w-[18px] shrink-0 text-signal" />Learn<span className="ml-auto text-[12.5px] text-white/60">தமிழ், English</span></NavLink>
+          <div className="flex flex-wrap gap-x-4 px-3 text-[13px] text-white/60">
+            <Link to="/" className="inline-flex min-h-[32px] items-center gap-1 hover:text-white">Website<ExternalLink className="h-3 w-3" /></Link>
+            {install.show && <button type="button" onClick={install.start} className="inline-flex min-h-[32px] items-center gap-1 hover:text-white"><Download className="h-3 w-3" />Install the app</button>}
+          </div>
         </div>
-      )}
-      <div className="lg:pl-[248px]">
-        <header className={cn("sticky z-20 flex h-14 items-center gap-2 border-b border-edge bg-surface/95 px-3 backdrop-blur sm:px-5", DemoBar ? "top-10" : "top-0")}>
-          <button type="button" className="rounded-md p-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
-          <button type="button" onClick={() => setPalette(true)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-edge bg-canvas px-3 text-left text-sm text-muted hover:border-fg/25 sm:max-w-md">
-            <Search className="h-4 w-4 shrink-0" /><span className="truncate">Search or jump to…</span><KeyHint k={`${MOD} K`} className="ml-auto" />
-          </button>
-          <div className="ml-auto flex items-center gap-1.5">
-            <BranchPicker />
-            <button type="button" onClick={openHelp} className="flex h-9 w-9 items-center justify-center rounded-md text-fg/80 hover:bg-fg/5 hover:text-fg" aria-label="Help and keyboard shortcuts" title="Help & keyboard shortcuts (?)"><CircleHelp className="h-[18px] w-[18px]" /></button>
-            <Notifications />
-            <Menu>
-              <MenuTrigger asChild>
-                <button type="button" className="flex items-center gap-2 rounded-md p-1 pr-2 hover:bg-fg/5" aria-label="Your account">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-signal-bright">{initials(user?.name)}</span>
-                  <span className="hidden text-left leading-tight md:block"><span className="block max-w-[140px] truncate text-sm font-medium">{user?.name}</span><span className="block max-w-[140px] truncate text-[12px] text-muted">{user?.role_label}</span></span>
-                </button>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuItem onSelect={() => nav("/erp/me")}><User className="h-4 w-4" />My profile, attendance & security</MenuItem>
-                <MenuItem onSelect={openHelp}><CircleHelp className="h-4 w-4" />Help & keyboard shortcuts</MenuItem>
-                {install.show && <MenuItem onSelect={install.start}><Download className="h-4 w-4" />Install the app</MenuItem>}
-                <MenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{theme === "dark" ? "Light mode" : "Dark mode"}</MenuItem>
-                <MenuSeparator />
-                <MenuItem onSelect={async () => { await logout(); nav("/erp/login"); }}><LogOut className="h-4 w-4" />Sign out</MenuItem>
-              </MenuContent>
-            </Menu>
+      </aside>
+      <div className="lg:pl-[232px]">
+        <header className={cn("sticky z-20 border-b border-edge bg-surface", DemoBar ? "top-10" : "top-0")}>
+          <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-2 px-3 sm:px-5 lg:px-7">
+            <Link to="/erp" aria-label="Home" className="mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-ink lg:hidden"><Mark theme="dark" className="h-[18px] w-auto" /></Link>
+            <button type="button" onClick={() => setFind("")} data-tour="find" className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md border border-edge bg-canvas px-3 text-left text-[15px] text-muted hover:border-fg/25 sm:max-w-md">
+              <Search className="h-[18px] w-[18px] shrink-0" /><span className="truncate">Find anything</span><KeyHint k={`${MOD} K`} className="ml-auto" />
+            </button>
+            <div className="ml-auto flex items-center gap-1">
+              {canAdd && (
+                <Popover open={addOpen} onOpenChange={setAddOpen}>
+                  <PopoverTrigger asChild><button type="button" data-tour="new" className="mr-1 hidden h-10 items-center gap-1.5 rounded-md bg-ink px-4 text-[15px] font-semibold text-white hover:bg-ink-700 lg:flex"><Plus className="h-[18px] w-[18px]" />New</button></PopoverTrigger>
+                  <PopoverContent align="end" className="w-[400px]"><AddGrid onPick={(to) => { setAddOpen(false); nav(to); }} onMore={() => { setAddOpen(false); setFind("new "); }} /></PopoverContent>
+                </Popover>
+              )}
+              <BranchPicker />
+              <button type="button" onClick={() => setHelp(true)} data-tour="help" className="flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-fg/85 hover:bg-fg/5" title="Help for this screen (?)"><CircleHelp className="h-5 w-5" /><span className="hidden sm:inline">Help</span><span className="sr-only sm:hidden">Help</span></button>
+              <Notifications />
+              <Menu>
+                <MenuTrigger asChild>
+                  <button type="button" data-tour="account" className="ml-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-signal-bright" aria-label="Your account">{initials(user?.name)}</button>
+                </MenuTrigger>
+                <MenuContent>
+                  <div className="border-b border-edge px-2.5 pb-2 pt-1.5"><p className="text-sm font-semibold">{user?.name}</p><p className="text-xs text-muted">{user?.role_label}</p></div>
+                  <MenuItem onSelect={() => nav("/erp/me")} className="mt-1"><User className="h-4 w-4" />My profile & attendance</MenuItem>
+                  <MenuItem onSelect={() => nav(LEARN.to)}><BookOpen className="h-4 w-4" />Learn how to use the app</MenuItem>
+                  <MenuItem onSelect={() => setKeys(true)} className="kbd-hint w-full"><Keyboard className="h-4 w-4" />Keyboard shortcuts</MenuItem>
+                  {install.show && <MenuItem onSelect={install.start}><Download className="h-4 w-4" />Install the app</MenuItem>}
+                  <MenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{theme === "dark" ? "Light colours" : "Dark colours"}</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem onSelect={signOut}><LogOut className="h-4 w-4" />Sign out</MenuItem>
+                </MenuContent>
+              </Menu>
+            </div>
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:px-7" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
-          {install.show && !hideTip && (
-            <div className="mb-4 flex items-center gap-3 rounded-xl border border-edge bg-surface p-3 shadow-card lg:hidden">
-              <img src="/icon-192.png?v=3" alt="" className="h-10 w-10 shrink-0 rounded-lg border border-edge" />
-              <p className="min-w-0 flex-1 text-sm leading-snug"><span className="font-semibold">Use SPI ERP as an app</span><span className="block text-muted">Home-screen icon, full screen, faster to open.</span></p>
-              <Button size="sm" onClick={install.start}>Install</Button>
-              <button type="button" onClick={dismissTip} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-fg/5" aria-label="Hide this"><X className="h-4 w-4" /></button>
-            </div>
-          )}
-          {meta ? <ErrorBoundary resetKey={loc.pathname}>{blocked ? <Empty title="This screen isn't part of your role" text="Ask your administrator if you need it." className="py-24" /> : <Outlet />}</ErrorBoundary> : <div className="space-y-4"><Skeleton className="h-10 w-1/3" /><Skeleton className="h-64" /></div>}
+        <main id="main" className="mx-auto max-w-[1320px] px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-5 lg:px-7 lg:pb-10">
+          {meta ? <ErrorBoundary resetKey={loc.pathname}>{blocked ? <Empty title="This screen isn't part of your work" text="Ask your administrator if you need it." className="py-24" /> : <Outlet context={{ areas, waiting, install }} />}</ErrorBoundary> : <div className="space-y-4"><Skeleton className="h-10 w-1/3" /><Skeleton className="h-64" /></div>}
         </main>
       </div>
-      <Palette open={palette} setOpen={setPalette} sections={sections} onHelp={openHelp} />
-      <HelpDialog open={help} onOpenChange={setHelp} goTargets={goTargets} />
+      <BottomBar areas={areas} here={here} waiting={waiting} menuOpen={sheet === "menu"} onAdd={() => (canAdd ? setSheet("add") : setFind(""))} onMenu={() => setSheet("menu")} />
+      <BottomSheet open={sheet === "add"} onOpenChange={(x) => setSheet(x ? "add" : "")} title="Add new"><AddGrid onPick={(to) => { setSheet(""); nav(to); }} onMore={() => { setSheet(""); setFind("new "); }} /></BottomSheet>
+      <MenuSheet open={sheet === "menu"} setOpen={(x) => setSheet(x ? "menu" : "")} areas={areas} waiting={waiting} theme={theme} setTheme={setTheme} install={install} onSignOut={signOut} />
+      <Find open={find !== null} start={find || ""} setOpen={(x) => setFind(x ? "" : null)} areas={areas} onKeys={() => setKeys(true)} />
+      <HelpPanel open={help} onOpenChange={setHelp} areaKey={here?.key} onKeys={() => { setHelp(false); setKeys(true); }} />
+      <KeysDialog open={keys} onOpenChange={setKeys} goTargets={goTargets} />
       <GoHint show={goHint} targets={goTargets} />
+      <TourHost />
       {install.dialog}
     </div>
   );
 }
 
-export { Badge, Button };
+export { Badge, Button, lower };

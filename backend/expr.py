@@ -154,8 +154,9 @@ def truthy(x):
 
 
 def round_half_up(x, n=0):
+    # 3.35 × 1.5 is 5.0249999999999995 in binary; fourteen significant digits bring it back to 5.025 before rounding
     q = Decimal(1).scaleb(-int(n))
-    return float(Decimal(repr(num(x))).quantize(q, rounding=ROUND_HALF_UP))
+    return float(Decimal(f"{num(x):.14g}").quantize(q, rounding=ROUND_HALF_UP)) + 0.0
 
 
 def resolve(ctx, path):

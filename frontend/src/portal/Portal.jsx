@@ -10,7 +10,7 @@ import { inr, num, pct, fmtDate, fmtDateTime, ago, todayIST, telLink } from "@/l
 import { Logo } from "@/components/brand/Logo";
 import { Button, Badge, Skeleton, Empty, Dialog, Sheet, Field, Input, Textarea, Select, Alert, Progress, Tabs, TabPanel, Checkbox } from "@/components/ui/kit";
 import { toast } from "sonner";
-import { useApi, useInvalidate, stateOf } from "@/erp/lib";
+import { useApi, useInvalidate, stateOf, fieldOf, optLabel } from "@/erp/lib";
 import { FilesInput, FieldValue } from "@/erp/fields";
 import { Details } from "@/erp/EntityDetail";
 import { EntityList } from "@/erp/EntityList";
@@ -21,7 +21,7 @@ let demoBar = null;
 export const setPortalDemoBar = (C) => { demoBar = C; };
 
 const NAVS = {
-  client: [["/client", "Overview", true], ["/client/projects", "Projects"], ["/client/bills", "Bills"], ["/client/service", "Service"], ["/client/new", "New requirement"]],
+  client: [["/client", "Overview", true], ["/client/projects", "Projects"], ["/client/bills", "Bills"], ["/client/service", "Service"], ["/client/new", "New work"]],
   consultant: [["/consultant", "Overview", true]],
   vendor: [["/vendor", "Overview", true]],
   subcontractor: [["/subcontractor", "Overview", true]],
@@ -42,22 +42,37 @@ export function PortalLayout() {
           <Link to="/" className="flex min-h-[44px] items-center" aria-label="Website"><Logo theme="dark" compact /></Link>
           <div className="flex items-center gap-1 text-sm sm:gap-3">
             <span className="hidden text-white/80 sm:inline">{user?.name}</span>
-            <InstallAppButton label="Install" className="flex min-h-[36px] items-center gap-1.5 rounded-md px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white" />
-            <button type="button" onClick={async () => { await logout(); nav("/login"); }} className="flex min-h-9 items-center gap-1.5 rounded-md px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" />Sign out</button>
+            <InstallAppButton label="Install" className="hidden min-h-[36px] items-center gap-1.5 rounded-md px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white sm:flex" />
+            <button type="button" onClick={async () => { await logout(); nav("/login"); }} className="flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-white/85 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" />Sign out</button>
           </div>
         </div>
         <nav className="container scrollbar-thin flex gap-1 overflow-x-auto" aria-label="Portal">
           {(NAVS[user?.role] || []).map(([to, l, end]) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("shrink-0 border-b-2 px-3 py-2.5 text-sm", isActive ? "border-signal font-semibold text-white" : "border-transparent text-white/75 hover:text-white")}>{l}</NavLink>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cn("shrink-0 border-b-2 px-2.5 py-2.5 text-sm sm:px-3", isActive ? "border-signal font-semibold text-white" : "border-transparent text-white/75 hover:text-white")}>{l}</NavLink>
           ))}
         </nav>
       </header>
       <main id="main" className="container py-6"><ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary></main>
       <footer className="container pb-10 pt-4 text-sm text-muted">
         Need help? {site.settings?.phone && <a href={telLink(site.settings.phone)} className="font-medium text-fg hover:underline">{site.settings.phone}</a>}{site.settings?.emergency_phone && <> or the breakdown line <a href={telLink(site.settings.emergency_phone)} className="font-medium text-bad hover:underline">{site.settings.emergency_phone}</a></>}
+        <InstallAppButton label="Install this app on your phone" className="mt-3 flex min-h-[40px] items-center gap-2 font-medium text-fg sm:hidden" />
       </footer>
     </div>
   );
+}
+
+// a status or a kind in words, as the office sees it
+const plain = (v) => String(v || "").replace(/_/g, " ").replace(/^\w/, (x) => x.toUpperCase());
+function State({ entity, v }) {
+  const { meta } = useAuth();
+  const s = stateOf(meta?.entities?.[entity], v);
+  return <Badge tone={s?.tone || "gray"}>{s?.label || plain(v)}</Badge>;
+}
+function Kind({ entity, k, v }) {
+  const { meta } = useAuth();
+  const f = fieldOf(meta?.entities?.[entity], k);
+  const l = f ? optLabel(meta, f, v) : v;
+  return l === v ? plain(v) : l;
 }
 
 function Head({ title, sub, actions }) {
@@ -160,7 +175,7 @@ export function ClientHome() {
       <div className="grid gap-4 lg:grid-cols-2">
         {data.approvals_tracker?.length > 0 && (
           <Panel title="TNPDCL and CEIG approvals" bodyClass="p-0">
-            <ul className="divide-y divide-edge">{data.approvals_tracker.map((l) => <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span><span className="block font-medium">{l.authority}: {(l.kind || "").replace(/_/g, " ")}</span><span className="text-xs text-muted">{l.application_no}{l.office ? `, ${l.office}` : ""}</span></span><Badge tone="blue">{(l.stage || "").replace(/_/g, " ")}</Badge></li>)}</ul>
+            <ul className="divide-y divide-edge">{data.approvals_tracker.map((l) => <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span><span className="block font-medium">{l.authority}: <Kind entity="liaisons" k="kind" v={l.kind} /></span><span className="text-xs text-muted">{l.application_no}{l.office ? `, ${l.office}` : ""}</span></span><State entity="liaisons" v={l.stage} /></li>)}</ul>
           </Panel>
         )}
         <Panel title="Maintenance" bodyClass="p-0">
@@ -180,7 +195,7 @@ export function ClientHome() {
 function ProjectCard({ p, refs }) {
   return (
     <Link to={`/client/projects/${p.id}`} className="block rounded-xl border border-edge bg-surface p-5 shadow-card hover:border-fg/25">
-      <div className="flex items-start justify-between gap-3"><p className="font-display text-[17px] font-bold leading-snug">{p.name}</p><Badge tone="blue">{(p.status || "").replace(/_/g, " ")}</Badge></div>
+      <div className="flex items-start justify-between gap-3"><p className="font-display text-[17px] font-bold leading-snug">{p.name}</p><State entity="projects" v={p.status} /></div>
       <p className="mt-1 text-sm text-muted">{p.code}{refs?.users?.[p.manager_id] ? `, project manager ${refs.users[p.manager_id]}` : ""}</p>
       <div className="mt-4 flex items-center gap-3"><Progress value={p.percent_complete || 0} tone="signal" className="h-2" /><span className="shrink-0 text-sm font-semibold tabular">{pct(p.percent_complete || 0, 0)}</span></div>
       <p className="mt-2 text-xs text-muted">{p.end_date ? `Planned finish ${fmtDate(p.end_date)}` : ""}</p>
@@ -221,7 +236,7 @@ export function ClientProject() {
         <div className="rounded-xl border border-edge bg-surface p-4"><p className="text-xs text-muted">Planned finish</p><p className="mt-1 font-display text-[18px] font-bold">{fmtDate(p.end_date)}</p></div>
       </div>
       <Tabs value={tab} onValueChange={setTab} tabs={tabs.map(([k, l]) => ({ value: k, label: l }))}>
-        {tabs.map(([k]) => <TabPanel key={k} value={k}>{tab === k && <EntityList entityKey={k} fixed={{ project_id: id }} embedded onOpen={(d) => setOpen({ entity: k, id: d.id })} />}</TabPanel>)}
+        {tabs.map(([k]) => <TabPanel key={k} value={k}>{tab === k && <EntityList entityKey={k} fixed={{ project_id: id }} own={["account_id"]} embedded onOpen={(d) => setOpen({ entity: k, id: d.id })} />}</TabPanel>)}
       </Tabs>
       {open && <RecordSheet entity={open.entity} id={open.id} onClose={() => setOpen(null)} />}
     </div>
@@ -246,7 +261,7 @@ export function ClientBills() {
           { label: "", render: (i) => <div className="flex justify-end gap-2"><Button size="sm" onClick={async () => { try { setPay({ inv: i, ...(await api.get(`/portal/pay/${i.id}`)).data }); } catch (ex) { toast.error(errMsg(ex)); } }}><IndianRupee className="h-3.5 w-3.5" />Pay by UPI</Button><Button size="sm" variant="outline" onClick={() => setNotice(i)}>I've paid</Button></div> },
         ]} rows={data.invoices_due} empty="Nothing due. Thank you." />
       </Panel>
-      <Panel title="All invoices" bodyClass="p-3"><EntityList entityKey="invoices" embedded onOpen={(d) => setOpen(d.id)} /></Panel>
+      <Panel title="All invoices" bodyClass="p-3"><EntityList entityKey="invoices" embedded own={["account_id"]} onOpen={(d) => setOpen(d.id)} /></Panel>
       <Dialog open={!!pay} onOpenChange={(x) => !x && setPay(null)} title={`Pay ${inr(pay?.amount)}`} description={pay?.inv?.code}>
         {pay && <div className="space-y-3 text-center"><div className="mx-auto w-56 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: pay.qr_svg }} /><p className="text-sm">Scan with any UPI app. After paying, tap "I've paid" so accounts can match it.</p>{pay.bank_details && <p className="text-xs text-muted">Or transfer to: {pay.bank_details}</p>}</div>}
       </Dialog>
@@ -282,7 +297,7 @@ export function ClientService() {
   return (
     <div className="space-y-5">
       <Head title="Service requests" sub="Breakdowns, maintenance and anything that needs a visit" actions={<Button onClick={() => setRaise(true)}><Plus className="h-4 w-4" />Report a problem</Button>} />
-      <Panel title="All requests" bodyClass="p-3"><EntityList entityKey="tickets" embedded onOpen={(d) => (["resolved", "closed"].includes(d.status) && !d.rating ? setRate(d) : setOpen(d.id))} /></Panel>
+      <Panel title="All requests" bodyClass="p-3"><EntityList entityKey="tickets" embedded own={["account_id"]} onOpen={(d) => (["resolved", "closed"].includes(d.status) && !d.rating ? setRate(d) : setOpen(d.id))} /></Panel>
       {raise && <RaiseTicket onClose={() => setRaise(false)} onDone={() => { setRaise(false); refetch(); }} />}
       {rate && <RateTicket t={rate} onClose={() => setRate(null)} />}
       {open && <RecordSheet entity="tickets" id={open} onClose={() => setOpen(null)} />}
@@ -331,7 +346,7 @@ export function ClientNew() {
   const [v, setV] = useState({ service: "", supply: "", load_kva: "", message: "", attachments: [] });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
-  usePageTitle("New requirement");
+  usePageTitle("New work");
   return (
     <div className="max-w-2xl">
       <Head title="Tell us about a new requirement" sub="An addition, a new site, solar, an upgrade. It goes straight to your account manager." />
@@ -361,7 +376,7 @@ export function ConsultantHome() {
   if (!data) return <Skeleton className="h-96" />;
   return (
     <div className="space-y-5">
-      <Head title={`Welcome, ${user.name.split(" ")[0]}`} sub="Projects where you're the consultant or architect" />
+      <Head title={`Welcome, ${user.name}`} sub="Projects where you're the consultant or architect" />
       <div className="grid gap-4 lg:grid-cols-2">{data.projects.map((p) => (
         <div key={p.id} className="rounded-xl border border-edge bg-surface p-5"><p className="font-display text-[17px] font-bold">{p.name}</p><p className="text-sm text-muted">{p.code}, {p.town}</p>
           <div className="mt-3 flex items-center gap-3"><Progress value={p.percent_complete || 0} tone="signal" className="h-2" /><span className="text-sm font-semibold tabular">{pct(p.percent_complete || 0, 0)}</span></div></div>
@@ -375,8 +390,8 @@ export function ConsultantHome() {
           { label: "", render: (r) => <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setRfi(r)}><MessageSquare className="h-3.5 w-3.5" />Answer</Button></div> }]} rows={data.rfis} empty="No open questions" />
       </Panel>
       <Panel title="Test reports" bodyClass="p-0">
-        <Table columns={[{ label: "Test", render: (t) => <button type="button" className="tap font-medium text-cable hover:underline" onClick={() => setOpen(t.id)}>{t.equipment}</button> }, { label: "Type", render: (t) => (t.test_type || "").replace(/_/g, " ") }, { label: "Date", render: (t) => fmtDate(t.date) },
-          { label: "Result", render: (t) => <Badge tone={t.result === "pass" ? "green" : t.result === "fail" ? "red" : "gray"}>{t.result || t.status}</Badge> }]} rows={data.tests} empty="No test reports yet" />
+        <Table columns={[{ label: "Test", render: (t) => <button type="button" className="tap font-medium text-cable hover:underline" onClick={() => setOpen(t.id)}>{t.equipment}</button> }, { label: "Type", render: (t) => <Kind entity="test_reports" k="test_type" v={t.test_type} /> }, { label: "Date", render: (t) => fmtDate(t.date) },
+          { label: "Result", render: (t) => <Badge tone={t.result === "pass" ? "green" : t.result === "fail" ? "red" : "gray"}>{plain(t.result || t.status)}</Badge> }]} rows={data.tests} empty="No test reports yet" />
       </Panel>
       {appr && <ApproveDialog item={appr} onClose={() => setAppr(null)} onDone={() => { setAppr(null); refetch(); }} />}
       {rfi && <AnswerRfi r={rfi} onClose={() => setRfi(null)} onDone={() => { setRfi(null); refetch(); }} />}
@@ -412,11 +427,11 @@ export function VendorHome() {
       </Panel>
       <Panel title="Purchase orders" bodyClass="p-0">
         <Table columns={[{ label: "PO", render: (p) => <button type="button" className="tap font-medium text-cable hover:underline" onClick={() => openFile(`/e/purchase_orders/${p.id}/pdf`, { name: `${p.code}.pdf`, type: "application/pdf", kind: "purchase_order" })}>{p.code}</button> },
-          { label: "Date", render: (p) => fmtDate(p.date) }, { label: "Deliver by", render: (p) => fmtDate(p.delivery_by) }, { label: "Value", right: true, render: (p) => inr(p.total) }, { label: "Status", render: (p) => <Badge>{(p.status || "").replace(/_/g, " ")}</Badge> },
+          { label: "Date", render: (p) => fmtDate(p.date) }, { label: "Deliver by", render: (p) => fmtDate(p.delivery_by) }, { label: "Value", right: true, render: (p) => inr(p.total) }, { label: "Status", render: (p) => <State entity="purchase_orders" v={p.status} /> },
           { label: "", render: (p) => ["received", "partly_received", "sent", "acknowledged"].includes(p.status) && <div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => setBill(p)}><Upload className="h-3.5 w-3.5" />Send bill</Button></div> }]} rows={data.pos} empty="No purchase orders" />
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Your bills" bodyClass="p-0"><Table dense columns={[{ label: "Bill", key: "bill_no" }, { label: "Date", render: (b) => fmtDate(b.bill_date) }, { label: "Amount", right: true, render: (b) => inr(b.total) }, { label: "Status", render: (b) => <Badge tone={b.status === "paid" ? "green" : "gray"}>{(b.status || "").replace(/_/g, " ")}</Badge> }]} rows={data.bills} empty="No bills yet" /></Panel>
+        <Panel title="Your bills" bodyClass="p-0"><Table dense columns={[{ label: "Bill", key: "bill_no" }, { label: "Date", render: (b) => fmtDate(b.bill_date) }, { label: "Amount", right: true, render: (b) => inr(b.total) }, { label: "Status", render: (b) => <State entity="vendor_bills" v={b.status} /> }]} rows={data.bills} empty="No bills yet" /></Panel>
         <Panel title="Payments received" bodyClass="p-0"><Table dense columns={[{ label: "Date", render: (p) => fmtDate(p.date) }, { label: "Reference", key: "code" }, { label: "Amount", right: true, render: (p) => inr(p.amount) }]} rows={data.payments} empty="No payments yet" /></Panel>
       </div>
       {quote && <QuoteDialog rfq={quote} onClose={() => setQuote(null)} onDone={() => { setQuote(null); refetch(); }} />}
@@ -480,11 +495,11 @@ export function SubcontractorHome() {
       <Head title={data.vendor?.name || "Subcontractor portal"} sub="Work orders, running bills and payments" />
       <Panel title="Work orders" bodyClass="p-0">
         <Table columns={[{ label: "Work order", render: (w) => <span><span className="block font-medium">{w.code}</span><span className="text-xs text-muted">{w.scope}</span></span> }, { label: "Period", render: (w) => `${fmtDate(w.start)} to ${fmtDate(w.end)}` },
-          { label: "Value", right: true, render: (w) => inr(w.total) }, { label: "Status", render: (w) => <Badge tone={w.status === "active" ? "blue" : "gray"}>{w.status}</Badge> },
+          { label: "Value", right: true, render: (w) => inr(w.total) }, { label: "Status", render: (w) => <State entity="work_orders" v={w.status} /> },
           { label: "", render: (w) => ["approved", "active"].includes(w.status) && <div className="flex justify-end"><Button size="sm" onClick={() => setBill(w)}><Receipt className="h-3.5 w-3.5" />Raise a bill</Button></div> }]} rows={data.work_orders} empty="No work orders" />
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Your bills" bodyClass="p-0"><Table dense columns={[{ label: "Bill", key: "code" }, { label: "Up to", render: (b) => fmtDate(b.period_to) }, { label: "Gross", right: true, render: (b) => inr(b.gross) }, { label: "Net payable", right: true, render: (b) => inr(b.net) }, { label: "Status", render: (b) => <Badge>{(b.status || "").replace(/_/g, " ")}</Badge> }]} rows={data.bills} empty="No bills yet" /></Panel>
+        <Panel title="Your bills" bodyClass="p-0"><Table dense columns={[{ label: "Bill", key: "code" }, { label: "Up to", render: (b) => fmtDate(b.period_to) }, { label: "Gross", right: true, render: (b) => inr(b.gross) }, { label: "Net payable", right: true, render: (b) => inr(b.net) }, { label: "Status", render: (b) => <State entity="sc_bills" v={b.status} /> }]} rows={data.bills} empty="No bills yet" /></Panel>
         <Panel title="Payments" bodyClass="p-0"><Table dense columns={[{ label: "Date", render: (p) => fmtDate(p.date) }, { label: "Reference", key: "code" }, { label: "Amount", right: true, render: (p) => inr(p.amount) }]} rows={data.payments} empty="No payments yet" /></Panel>
       </div>
       {bill && <ScBill wo={bill} onClose={() => setBill(null)} onDone={() => { setBill(null); refetch(); }} />}

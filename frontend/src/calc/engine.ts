@@ -90,6 +90,17 @@ function item(label: string, value: Any, unit?: Any, fmt?: Any, tone?: Any) {
   if (tone) d.tone = tone;
   return d;
 }
+// A payback time in words: months below a year
+function payIn(years: number): [number, string] {
+  if (years >= 1) return [R(years, 1), "years"];
+  const m = Math.max(1, R(years * 12, 0));
+  return [m, m === 1 ? "month" : "months"];
+}
+function payItem(years: number | null, tone?: Any) {
+  if (!years) return item("Payback", "—", null, "int", tone);
+  const [v, unit] = payIn(years);
+  return item("Payback", v, unit, unit === "years" ? "1dp" : "int", tone);
+}
 function step(label: string, formula: string, value: Any, unit?: Any) {
   const d: Any = { label, formula, value };
   if (unit) d.unit = unit;
@@ -264,12 +275,23 @@ function tariffHt(t: Any, units: number, md: number, cd: number, peak: number, n
   const meter = t.meter_rent || 0;
   return { energy, tod, demand, billed_kva: billed, excess_kva: excess, pf_penalty: pfPen, pf_penalty_pct: penPct, tax, meter_rent: meter, total: energy + tod + demand + pfPen + tax + meter };
 }
+// The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a ToD meter is fitted.
+function ltPeakPct(t: Any, C: Any, meter = true) {
+  const full = C.tod.peak_surcharge_pct;
+  return meter ? t.peak_pct ?? full : t.no_meter_peak_pct ?? full;
+}
+// Load loss over a varying day, as a share of the loss at its peak: k × LF + (1 − k) × LF²
+function lossLoad(lf: number, C: Any) {
+  const k = C.loss_load_k ?? 0.2;
+  return lf < 1 ? k * lf + (1 - k) * lf * lf : lf * lf;
+}
 function ltFixedRate(t: Any, kw: number) {
   for (const [limit, rate] of t.fixed_slabs) if (kw <= limit) return rate;
   return t.fixed_slabs[t.fixed_slabs.length - 1][1];
 }
 // LT bill per T.O. 6/2025: fixed charges per kW or part of a kW (cl. 3.2.1(g)); time-of-day on LT IIIB / LT V
-// (cl. 3.2.1(c), and without a ToD meter 25% on 20% of units, cl. 3.2.1(d)); PF penalty below 0.85 (cl. 3.2.1(b))
+// (cl. 3.2.1(c), and without a ToD meter 25% on 20% of units, cl. 3.2.1(d)), less what the Government pays for LT IIIB;
+// PF penalty below 0.85 (cl. 3.2.1(b))
 function tariffLt(t: Any, units: number, loadKw: number, C: Any, peakShare: Any = null, nightShare: Any = null, pf: Any = null) {
   const rate = "energy_low" in t && units <= t.low_units ? t.energy_low : t.energy;
   const energy = units * rate;
@@ -277,7 +299,7 @@ function tariffLt(t: Any, units: number, loadKw: number, C: Any, peakShare: Any 
   if (t.tod) {
     const peak = peakShare === null || peakShare === undefined ? (C.tod.lt_no_meter_peak_share_pct ?? 20) : peakShare;
     const night = nightShare === null || nightShare === undefined ? 0 : nightShare;
-    tod = ((units * peak) / 100) * rate * C.tod.peak_surcharge_pct / 100 - ((units * night) / 100) * rate * C.tod.night_rebate_pct / 100;
+    tod = ((units * peak) / 100) * rate * ltPeakPct(t, C, peakShare !== null && peakShare !== undefined) / 100 - ((units * night) / 100) * rate * C.tod.night_rebate_pct / 100;
   }
   const kw = loadKw > 0 ? Math.ceil(loadKw - 1e-9) : 0;
   const fixedRate = ltFixedRate(t, kw);
@@ -411,9 +433,9 @@ function tLtVsHt(i: Any, C: Any) {
   const mdKw = mdKva * pf;
   const [nTx, tx] = txPlan(mdKva / 0.8, C);
   const [nll, ll] = C.transformer_losses[String(tx)] || [0, 0];
-  const avgKva = units / 720 / pf;
-  const frac = avgKva / (tx * nTx);
-  const lossKwh = (nTx * (nll + ll * frac * frac) * 720) / 1000;
+  const frac = mdKva / (tx * nTx);
+  const llf = lossLoad(Math.min(units / 720 / pf / mdKva, 1), C);
+  const lossKwh = (nTx * (nll + ll * frac * frac * llf) * 720) / 1000;
   const ht = tariffHt(htT, units + lossKwh, mdKva, mdKva, i.peak_share, i.night_share, pf, C);
   const ltOk = mdKw <= C.lt_max_kw;
   const lt = ltOk ? tariffLt(ltT, units, mdKw, C, i.peak_share, i.night_share, pf) : null;
@@ -426,7 +448,7 @@ function tLtVsHt(i: Any, C: Any) {
     costNote = `typical ${txTxt} substation at ₹${ind(rate)}/kVA`;
   } else costNote = "your figure";
   const steps = [step("Transformer for HT", `${g(R(mdKva, 1))} kVA ÷ 0.8 → next standard`, txTxt),
-    step("Transformer losses billed on HT side", `${nTx > 1 ? `${nTx} × ` : ""}(${nll} + ${ll} × ${g(R(frac, 3))}²) W × 720 h`, R(lossKwh, 0), "kWh/month"),
+    step("Transformer losses billed on HT side", `${nTx > 1 ? `${nTx} × ` : ""}(${nll} + ${ll} × ${g(R(frac, 3))}² × loss factor ${g(R(llf, 3))}) W × 720 h`, R(lossKwh, 0), "kWh/month"),
     step("HT monthly bill", "energy + ToD + demand + tax + meter rent", R(ht.total, 0), "₹")];
   const dash = "—";
   const rows = [["Energy", lt ? R(lt.energy, 0) : dash, R(ht.energy, 0)], ["Fixed / demand charges", lt ? R(lt.fixed, 0) : dash, R(ht.demand, 0)],
@@ -444,9 +466,10 @@ function tLtVsHt(i: Any, C: Any) {
     items.push(item("Substation cost", R(cost, 0), "₹", "inr"));
     if (saving > 0) {
       const payback = cost / saving;
-      items.push(item("Payback", R(payback, 1), "years", "1dp", payback <= 5 ? "good" : null));
-      steps.push(step("Payback", `₹${ind(R(cost, 0))} ÷ ₹${ind(R(saving, 0))} per year`, R(payback, 1), "years"));
-      verdict = `HT saves about ₹${g(R(saving / 100000, 2))} lakh a year; the substation pays back in ${g(R(payback, 1))} years.`;
+      const [back, unit] = payIn(payback);
+      items.push(payItem(payback, payback <= 5 ? "good" : null));
+      steps.push(step("Payback", `₹${ind(R(cost, 0))} ÷ ₹${ind(R(saving, 0))} per year`, back, unit));
+      verdict = `HT saves about ₹${g(R(saving / 100000, 2))} lakh a year; the substation pays back in ${g(back)} ${unit}.`;
       status = payback <= 5 ? "ok" : "warn";
     } else { verdict = "LT is cheaper to run at this load; HT doesn't pay back."; status = "warn"; }
   } else {
@@ -459,7 +482,7 @@ function tLtVsHt(i: Any, C: Any) {
   return { headline: { label: headLabel, value: R(ltOk ? Math.abs(diffY) : ht.total * 12, 0), unit: "₹", fmt: "inr" }, status, verdict, items,
     table: { title: `Monthly bill: ${ltT.label.split(" —")[0]} vs ${htT.label.split(" —")[0]}`, columns: ["", "LT ₹", "HT ₹"], rows },
     steps, notes: [`Substation cost: ${costNote}.`, `Rates: ${C.tariff_order}.`, "HT is metered on the HT side, so transformer losses are added to HT units.",
-      `Time-of-day applies to both LT and HT: +${C.tod.peak_surcharge_pct}% on peak-hour units (${C.tod.peak_hours}), −${C.tod.night_rebate_pct}% at night (${C.tod.night_hours}).`] };
+      `Time-of-day applies to both LT and HT: +${C.tod.peak_surcharge_pct}% on peak-hour units (${C.tod.peak_hours}), −${C.tod.night_rebate_pct}% at night (${C.tod.night_hours}).${ltPeakPct(ltT, C) !== C.tod.peak_surcharge_pct ? ` On LT IIIB you pay ${g(ltPeakPct(ltT, C))}% at peak hours; the State Government pays the rest.` : ""}`] };
 }
 
 // ------------------------------------------------------------------ 3
@@ -482,12 +505,15 @@ function tBillEstimator(i: Any, C: Any) {
     b = tariffLt(t, i.units, i.load_kw, C, meter ? i.peak_share : null, meter ? i.night_share : null, i.pf);
     const ltThr = C.lt_pf_threshold ?? 0.85;
     const noMeter = C.tod.lt_no_meter_peak_share_pct ?? 20;
+    const full = C.tod.peak_surcharge_pct; const peakM = ltPeakPct(t, C); const peak0 = ltPeakPct(t, C, false);
     rows = [["Energy", `${ind(i.units)} kWh`, R(b.energy, 0)],
-      ["Time-of-day", meter ? `peak +${C.tod.peak_surcharge_pct}% on ${g(i.peak_share)}%, night −${C.tod.night_rebate_pct}% on ${g(i.night_share)}%` : `no ToD meter: +${C.tod.peak_surcharge_pct}% on ${noMeter}% of units`, R(b.tod, 0)],
+      ["Time-of-day", meter ? `peak +${g(peakM)}% on ${g(i.peak_share)}%, night −${C.tod.night_rebate_pct}% on ${g(i.night_share)}%` : peak0 ? `no ToD meter: +${g(peak0)}% on ${noMeter}% of units` : "no ToD meter: no peak charge", R(b.tod, 0)],
       ["Fixed charges", `${g(b.billed_kw)} kW × ₹${b.fixed_rate}`, R(b.fixed, 0)],
       ["PF penalty", b.pf_penalty_pct ? `PF ${g(i.pf)}: ${g(b.pf_penalty_pct)}% of energy charges (three-phase services)` : `PF ${g(i.pf)}: none (starts below ${g(ltThr)})`, R(b.pf_penalty, 0)],
       ["Electricity tax", `${C.electricity_tax_pct}% of energy + ToD`, R(b.tax, 0)], ["Total", "", R(b.total, 0)]];
-    notes = meter ? [`Without a ToD meter TNPDCL may bill the ${C.tod.peak_surcharge_pct}% peak charge on ${noMeter}% of units instead — switch off "ToD meter fitted" to see that.`] : []; status = "ok";
+    notes = []; status = "ok";
+    if (peakM !== full || peak0 !== full) notes.push(`Industries on LT IIIB pay ${g(peakM)}% at peak hours, not ${g(full)}%${peak0 ? "" : ", and nothing until a ToD meter is fitted"}: the State Government pays the rest.`);
+    else if (meter) notes.push(`Without a ToD meter TNPDCL may bill the ${g(full)}% peak charge on ${noMeter}% of units instead — switch off "ToD meter fitted" to see that.`);
     if (b.pf_penalty_pct) { notes.push(`Improve power factor to ${g(ltThr)} or above to avoid the penalty — see the Power factor correction tool.`); status = "warn"; }
     if (i.load_kw > C.lt_max_kw) { notes.push(`LT supply is limited to ${C.lt_max_kw} kW; above this an HT connection is needed.`); status = "warn"; }
     unitRate = i.units ? b.total / i.units : 0;
@@ -575,12 +601,12 @@ function tTransformerSizing(i: Any, C: Any) {
 
 // ------------------------------------------------------------------ 7
 function tTransformerLosses(i: Any, C: Any) {
-  void C;
   const load = i.avg_load / 100; const h = i.hours;
+  const llf = lossLoad(load, C); const k = C.loss_load_k ?? 0.2;
   const rows: Any[] = []; let best: Any = null;
-  const a = (h * i.tariff * i.years) / 1000; const b = a * load * load;
+  const a = (h * i.tariff * i.years) / 1000; const b = a * llf;
   for (const o of i.options) {
-    const kwh = (o.nll * h + o.ll * load * load * h) / 1000;
+    const kwh = (o.nll * h + o.ll * llf * h) / 1000;
     const yearly = kwh * i.tariff; const toc = o.price + yearly * i.years;
     rows.push([o.name || "Offer", R(o.price, 0), R(kwh, 0), R(yearly, 0), R(toc, 0)]);
     if (best === null || toc < best[1]) best = [o.name || "Offer", toc];
@@ -593,9 +619,11 @@ function tTransformerLosses(i: Any, C: Any) {
       : rows.length > 1 ? `${best[0]} and ${rows[1][0]} cost the same over ${g(i.years)} years.` : `${best[0]}.`,
     items: [item("Capitalised no-load loss (A)", R(a, 2), "₹ per W", "2dp"), item("Capitalised load loss (B)", R(b, 2), "₹ per W", "2dp")],
     table: { title: `${i.kva} kVA offers`, columns: ["Offer", "Price ₹", "Losses kWh/yr", "Loss cost ₹/yr", "Total owning cost ₹"], rows },
-    steps: [step("Yearly loss energy", "(no-load W × hours + load W × loading² × hours) ÷ 1000", "kWh"), step("Total owning cost", `price + loss cost × ${g(i.years)} years`, "₹"),
+    steps: [step("Loss factor", load < 1 ? `${g(k)} × ${g(load)} + ${g(R(1 - k, 3))} × ${g(load)}²` : `${g(load)}²`, R(llf, 3)),
+      step("Yearly loss energy (kWh)", "(no-load W × hours + load W × loss factor × hours) ÷ 1000", ""), step("Total owning cost (₹)", `price + loss cost × ${g(i.years)} years`, ""),
       step("Equivalent", "TOC = price + A × no-load W + B × load W", `A = ₹${g(R(a, 2))}, B = ₹${g(R(b, 2))}`)],
-    notes: ["Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."] };
+    notes: ["Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+      "Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."] };
 }
 
 // ------------------------------------------------------------------ 8
@@ -670,27 +698,43 @@ function tSolarRooftop(i: Any, C: Any) {
   for (const l of limits.slice(1)) if (l[1] < kwp) { [limName, kwp] = l; }
   kwp = kwp < 10 ? Math.floor(kwp * 10) / 10 : Math.floor(kwp);
   const gen = kwp * y * 365;
-  let saving; let rateUsed;
-  if (i.metering === "gross") { saving = gen * i.export_rate; rateUsed = i.export_rate; } else { saving = Math.min(gen, need) * i.tariff + Math.max(gen - need, 0) * 0; rateUsed = i.tariff; }
+  const how = i.metering;
+  // units used in the building save the full rate; units sent out earn the feed-in rate (net metering: set off against units
+  // bought, and what is left over in a year lapses); the network charge is on every unit made, except with gross metering
+  const netCharge = how === "gross" ? 0 : i.network_charge; const paid = how === "net" ? 0 : i.export_rate;
+  const split = (made: number) => {
+    const own = how === "gross" ? 0 : Math.min(how === "feed_in" ? (made * i.self_use) / 100 : made, need);
+    return [own, how !== "net" ? made - own : 0];
+  };
+  const [own, out] = split(gen);
+  const saving = own * i.tariff + out * paid - gen * netCharge;
   const cost = kwp * i.cost_per_kwp;
   const payback = saving > 0 ? cost / saving : null;
   let life = 0;
   for (let yr = 0; yr < Math.trunc(s.life_years); yr += 1) {
     const gy = gen * (1 - s.degradation_pct / 100) ** yr;
-    if (i.metering === "gross") life += gy * rateUsed; else life += Math.min(gy, need) * rateUsed * (1 + s.tariff_escalation_pct / 100) ** yr;
+    const up = (1 + s.tariff_escalation_pct / 100) ** yr; const [o1, o2] = split(gy);
+    life += (o1 * i.tariff - gy * netCharge) * up + o2 * paid; // the feed-in rate is fixed for the life of the plant
   }
   const co2 = (gen * C.co2_kg_per_kwh) / 1000;
   const steps = [step("Size for your consumption", `${ind(need)} kWh ÷ (${g(y)} × 365)`, R(kNeed, 1), "kWp"),
     step("Size your roof allows", `${g(i.roof_area)} m² ÷ ${s.area_per_kwp_sqm} m²/kWp`, R(kRoof, 1), "kWp"),
     step("Allowed by sanctioned load", "≤ sanctioned load", R(kCap, 1), "kWp"), step("Yearly generation", `${g(kwp)} kWp × ${g(y)} × 365`, R(gen, 0), "kWh")];
+  const bits = [...(own ? [`${ind(R(own, 0))} used × ₹${g(i.tariff)}`] : []), ...(out ? [`${ind(R(out, 0))} sent out × ₹${g(paid)}`] : [])];
+  steps.push(step("Yearly saving", `${(bits.length ? bits : ["0"]).join(" + ")}${netCharge ? ` − ${ind(R(gen, 0))} made × ₹${g(netCharge)}` : ""}`, R(saving, 0), "₹"));
   return { headline: { label: "Solar plant", value: kwp, unit: "kWp", sub: `limited by ${limName}` }, status: "ok",
-    verdict: payback ? `A ${g(kwp)} kWp plant makes about ${g(R(gen / 1000, 1))} MWh a year, saving ₹${g(R(saving / 100000, 2))} lakh a year with a ${g(R(payback, 1))}-year payback.` : "No savings at these inputs.",
+    verdict: payback ? `A ${g(kwp)} kWp plant makes about ${g(R(gen / 1000, 1))} MWh a year, saving ₹${g(R(saving / 100000, 2))} lakh a year. It pays back in ${g(payIn(payback)[0])} ${payIn(payback)[1]}.` : "No savings at these inputs.",
     items: [item("Plant size", kwp, "kWp", "1dp", "accent"), item("Yearly generation", R(gen, 0), "kWh", "int"),
-      item("Share of your consumption", R(need ? Math.min((gen / need) * 100, 100) : 0, 0), "%", "int"), item("Yearly saving", R(saving, 0), "₹", "inr"),
-      item("Investment", R(cost, 0), "₹", "inr"), item("Payback", payback ? R(payback, 1) : "—", "years", "1dp"), item("25-year savings", R(life, 0), "₹", "inr"),
+      item("Share of your consumption", R(need ? Math.min((gen / need) * 100, 100) : 0, 0), "%", "int"), item("Yearly saving", R(saving, 0), "₹", "inr"), item("Network charge, already taken off", R(gen * netCharge, 0), "₹", "inr"),
+      item("Investment", R(cost, 0), "₹", "inr"), payItem(payback), item("25-year savings", R(life, 0), "₹", "inr"),
       item("CO₂ avoided", R(co2, 1), "tonnes/year", "1dp"), item("Roof area used", R(kwp * s.area_per_kwp_sqm, 0), "m²", "int"),
       item("Size for your consumption", R(kNeed, 1), "kWp", "1dp"), item("Size your roof allows", R(kRoof, 1), "kWp", "1dp"), item("Allowed by sanctioned load", R(kCap, 1), "kWp", "1dp")],
-    steps, notes: [`Yield for ${i.town}: ${g(y)} kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.`,
+    steps, notes: [`Yield for ${i.town}: ${g(y)} kWh/kWp/day (typical).`,
+      ({ feed_in: "In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+        net: "In Tamil Nadu net metering is for homes. Units left over at the end of the year are not paid for.",
+        gross: "With gross metering every unit goes to the grid at the feed-in rate, and your own bill stays as it is." } as Any)[how],
+      ...(how === "feed_in" ? ["The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it."] : []),
+      ...(how !== "gross" ? [`The ${g(C.electricity_tax_pct)}% electricity tax you also save on units you don't buy is not counted.`] : []),
       `CO₂ at ${C.co2_kg_per_kwh} kg/kWh (${C.co2_basis}).`, "Delivered with Sensoper Controls and Renewables, our group's solar company."] };
 }
 
@@ -950,9 +994,10 @@ function tEnergySavings(i: Any, C: Any) {
     name = "LED retrofit";
   } else if (i.measure === "vfd") {
     const f = i.flow / 100;
-    const pThr = (i.motor_kw * (0.55 + 0.45 * f)) / 0.92; const pVfd = (i.motor_kw * f ** 3) / 0.97 / 0.92;
+    const s = i.static_head / 100; // the height a pump lifts is there at any speed; only the friction part falls with flow²
+    const pThr = (i.motor_kw * (0.55 + 0.45 * f)) / 0.92; const pVfd = (i.motor_kw * f * (s + (1 - s) * f * f)) / 0.97 / 0.92;
     old = pThr * h; nw = pVfd * h;
-    steps = [step("With throttle valve / damper", `${g(i.motor_kw)} kW × (0.55 + 0.45 × ${g(f)}) ÷ 0.92`, R(pThr, 2), "kW"), step("With VFD (affinity law)", `${g(i.motor_kw)} kW × ${g(f)}³ ÷ 0.97 ÷ 0.92`, R(pVfd, 2), "kW")];
+    steps = [step("With throttle valve / damper", `${g(i.motor_kw)} kW × (0.55 + 0.45 × ${g(f)}) ÷ 0.92`, R(pThr, 2), "kW"), step("With VFD (affinity law)", s ? `${g(i.motor_kw)} kW × ${g(f)} × (${g(s)} + ${g(R(1 - s, 3))} × ${g(f)}²) ÷ 0.97 ÷ 0.92` : `${g(i.motor_kw)} kW × ${g(f)}³ ÷ 0.97 ÷ 0.92`, R(pVfd, 2), "kW")];
     name = "VFD";
   } else {
     const out = (i.motor_kw * i.load_pct) / 100;
@@ -963,7 +1008,7 @@ function tEnergySavings(i: Any, C: Any) {
   const save = old - nw; const rupees = save * i.tariff;
   const mid = ({ "LED retrofit": "LED retrofit", VFD: "VFD", "Efficient motor": "efficient motor" } as Any)[name]; const payback = rupees > 0 ? i.cost / rupees : null; const co2 = (save * C.co2_kg_per_kwh) / 1000;
   let verdict;
-  if (save > 0.5) verdict = `${name} saves about ${ind(R(save, 0))} kWh (₹${ind(R(rupees, 0))}) a year${payback ? ` and pays back in ${g(R(payback, 1))} years.` : "."}`;
+  if (save > 0.5) verdict = `${name} saves about ${ind(R(save, 0))} kWh (₹${ind(R(rupees, 0))}) a year${payback ? ` and pays back in ${g(payIn(payback)[0])} ${payIn(payback)[1]}.` : "."}`;
   else if (save < -0.5) verdict = `At these inputs the ${mid} uses about ${ind(R(-save, 0))} kWh (₹${ind(R(-rupees, 0))}) a year more, so it doesn't pay.`
     + (i.measure === "vfd" ? " At full flow a VFD only adds its own losses; it saves when the flow is reduced." : "");
   else verdict = `At these inputs the ${mid} makes no real difference to energy use.`;
@@ -972,7 +1017,7 @@ function tEnergySavings(i: Any, C: Any) {
     sub: `${ind(R(worse ? -save : save, 0))} kWh ${worse ? "more" : "saved"}` }, status: save > 0.5 ? "ok" : "warn",
     verdict,
     items: [item("Energy before", R(old, 0), "kWh/yr", "int"), item("Energy after", R(nw, 0), "kWh/yr", "int"), item("Saved", R(save, 0), "kWh/yr", "int", save > 0 ? "good" : "bad"),
-      item("Saved", R(rupees, 0), "₹/yr", "inr", save > 0 ? "good" : "bad"), item("Payback", payback ? R(payback, 1) : "—", "years", "1dp"), item("CO₂ avoided", R(co2, 2), "tonnes/yr", "2dp")],
+      item("Saved", R(rupees, 0), "₹/yr", "inr", save > 0 ? "good" : "bad"), payItem(payback), item("CO₂ avoided", R(co2, 2), "tonnes/yr", "2dp")],
     steps, notes: [`CO₂ at ${C.co2_kg_per_kwh} kg/kWh (${C.co2_basis}).`] };
 }
 

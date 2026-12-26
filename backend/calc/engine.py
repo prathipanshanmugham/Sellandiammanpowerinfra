@@ -80,6 +80,19 @@ def item(label, value, unit=None, fmt=None, tone=None):
     return d
 
 
+def pay_in(years):
+    """A payback time in words: months below a year. (value, unit)"""
+    if years >= 1:
+        return R(years, 1), "years"
+    m = int(max(1, R(years * 12, 0)))
+    return m, "month" if m == 1 else "months"
+
+
+def pay_item(years, tone=None):
+    v, unit = pay_in(years) if years else ("—", None)
+    return item("Payback", v, unit, "1dp" if unit == "years" else "int", tone)
+
+
 def step(label, formula, value, unit=None):
     d = {"label": label, "formula": formula, "value": value}
     if unit:
@@ -321,6 +334,18 @@ def tariff_ht_bill(t, units, md, cd, peak_share, night_share, pf, C):
             "pf_penalty": pf_pen, "pf_penalty_pct": pen_pct, "tax": tax, "meter_rent": meter, "total": total}
 
 
+def lt_peak_pct(t, C, meter=True):
+    """The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a ToD meter is fitted."""
+    full = C["tod"]["peak_surcharge_pct"]
+    return t.get("peak_pct", full) if meter else t.get("no_meter_peak_pct", full)
+
+
+def loss_load(lf, C):
+    """Load loss over a varying day, as a share of the loss at its peak: k × LF + (1 − k) × LF²."""
+    k = C.get("loss_load_k", 0.2)
+    return k * lf + (1 - k) * lf * lf if lf < 1 else lf * lf
+
+
 def lt_fixed_rate(t, kw):
     for limit, rate in t["fixed_slabs"]:
         if kw <= limit:
@@ -330,14 +355,15 @@ def lt_fixed_rate(t, kw):
 
 def tariff_lt_bill(t, units, load_kw, C, peak_share=None, night_share=None, pf=None):
     """LT bill per T.O. 6/2025: fixed charges per kW or part of a kW (cl. 3.2.1(g)); time-of-day on LT IIIB / LT V
-    (cl. 3.2.1(c), and without a ToD meter 25% on 20% of units, cl. 3.2.1(d)); PF penalty below 0.85 (cl. 3.2.1(b))."""
+    (cl. 3.2.1(c), and without a ToD meter 25% on 20% of units, cl. 3.2.1(d)), less what the Government pays for LT IIIB;
+    PF penalty below 0.85 (cl. 3.2.1(b))."""
     rate = t["energy_low"] if "energy_low" in t and units <= t["low_units"] else t["energy"]
     energy = units * rate
     tod = 0.0
     if t.get("tod"):
         peak = C["tod"].get("lt_no_meter_peak_share_pct", 20) if peak_share is None else peak_share
         night = 0 if night_share is None else night_share
-        tod = units * peak / 100 * rate * C["tod"]["peak_surcharge_pct"] / 100 - units * night / 100 * rate * C["tod"]["night_rebate_pct"] / 100
+        tod = units * peak / 100 * rate * lt_peak_pct(t, C, peak_share is not None) / 100 - units * night / 100 * rate * C["tod"]["night_rebate_pct"] / 100
     kw = math.ceil(load_kw - 1e-9) if load_kw > 0 else 0
     fixed_rate = lt_fixed_rate(t, kw)
     fixed = kw * fixed_rate
@@ -515,9 +541,9 @@ def t_lt_vs_ht(i, C):
     md_kw = md_kva * pf
     n_tx, tx = tx_plan(md_kva / 0.8, C)
     nll, ll = C["transformer_losses"].get(str(tx), [0, 0])
-    avg_kva = units / 720 / pf
-    frac = avg_kva / (tx * n_tx)
-    loss_kwh = n_tx * (nll + ll * frac * frac) * 720 / 1000
+    frac = md_kva / (tx * n_tx)
+    llf = loss_load(min(units / 720 / pf / md_kva, 1), C)
+    loss_kwh = n_tx * (nll + ll * frac * frac * llf) * 720 / 1000
     ht = tariff_ht_bill(ht_t, units + loss_kwh, md_kva, md_kva, i["peak_share"], i["night_share"], pf, C)
     lt_ok = md_kw <= C["lt_max_kw"]
     lt = tariff_lt_bill(lt_t, units, md_kw, C, i["peak_share"], i["night_share"], pf) if lt_ok else None
@@ -530,7 +556,7 @@ def t_lt_vs_ht(i, C):
     else:
         cost_note = "your figure"
     steps = [step("Transformer for HT", f"{R(md_kva, 1):g} kVA ÷ 0.8 → next standard", tx_txt),
-             step("Transformer losses billed on HT side", f"{n_tx} × " * (n_tx > 1) + f"({nll} + {ll} × {g(R(frac, 3))}²) W × 720 h", R(loss_kwh, 0), "kWh/month"),
+             step("Transformer losses billed on HT side", f"{n_tx} × " * (n_tx > 1) + f"({nll} + {ll} × {g(R(frac, 3))}² × loss factor {g(R(llf, 3))}) W × 720 h", R(loss_kwh, 0), "kWh/month"),
              step("HT monthly bill", "energy + ToD + demand + tax + meter rent", R(ht["total"], 0), "₹")]
     rows = [["Energy", R(lt["energy"], 0) if lt else "—", R(ht["energy"], 0)],
             ["Fixed / demand charges", R(lt["fixed"], 0) if lt else "—", R(ht["demand"], 0)],
@@ -549,9 +575,10 @@ def t_lt_vs_ht(i, C):
         items.append(item("Substation cost", R(cost, 0), "₹", "inr"))
         if saving > 0:
             payback = cost / saving
-            items.append(item("Payback", R(payback, 1), "years", "1dp", "good" if payback <= 5 else None))
-            steps.append(step("Payback", f"₹{ind(R(cost, 0))} ÷ ₹{ind(R(saving, 0))} per year", R(payback, 1), "years"))
-            verdict = f"HT saves about ₹{g(R(saving / 100000, 2))} lakh a year; the substation pays back in {g(R(payback, 1))} years."
+            back, unit = pay_in(payback)
+            items.append(pay_item(payback, "good" if payback <= 5 else None))
+            steps.append(step("Payback", f"₹{ind(R(cost, 0))} ÷ ₹{ind(R(saving, 0))} per year", back, unit))
+            verdict = f"HT saves about ₹{g(R(saving / 100000, 2))} lakh a year; the substation pays back in {g(back)} {unit}."
             status = "ok" if payback <= 5 else "warn"
         else:
             verdict = "LT is cheaper to run at this load; HT doesn't pay back."
@@ -567,7 +594,8 @@ def t_lt_vs_ht(i, C):
             "table": {"title": f"Monthly bill: {lt_t['label'].split(' —')[0]} vs {ht_t['label'].split(' —')[0]}", "columns": ["", "LT ₹", "HT ₹"], "rows": rows},
             "steps": steps, "notes": [f"Substation cost: {cost_note}.", f"Rates: {C['tariff_order']}.",
                                       "HT is metered on the HT side, so transformer losses are added to HT units.",
-                                      f"Time-of-day applies to both LT and HT: +{C['tod']['peak_surcharge_pct']}% on peak-hour units ({C['tod']['peak_hours']}), −{C['tod']['night_rebate_pct']}% at night ({C['tod']['night_hours']})."]}
+                                      f"Time-of-day applies to both LT and HT: +{C['tod']['peak_surcharge_pct']}% on peak-hour units ({C['tod']['peak_hours']}), −{C['tod']['night_rebate_pct']}% at night ({C['tod']['night_hours']})."
+                                      + (f" On LT IIIB you pay {g(lt_peak_pct(lt_t, C))}% at peak hours; the State Government pays the rest." if lt_peak_pct(lt_t, C) != C["tod"]["peak_surcharge_pct"] else "")]}
 
 
 # ------------------------------------------------------------------ 3 bill estimator
@@ -594,14 +622,19 @@ def t_bill_estimator(i, C):
         b = tariff_lt_bill(t, i["units"], i["load_kw"], C, i["peak_share"] if meter else None, i["night_share"] if meter else None, i["pf"])
         lt_thr = C.get("lt_pf_threshold", 0.85)
         no_meter = C["tod"].get("lt_no_meter_peak_share_pct", 20)
+        full, peak_m, peak_0 = C["tod"]["peak_surcharge_pct"], lt_peak_pct(t, C), lt_peak_pct(t, C, False)
         rows = [["Energy", f"{ind(i['units'])} kWh", R(b["energy"], 0)],
-                ["Time-of-day", (f"peak +{C['tod']['peak_surcharge_pct']}% on {i['peak_share']:g}%, night −{C['tod']['night_rebate_pct']}% on {i['night_share']:g}%" if meter
-                                 else f"no ToD meter: +{C['tod']['peak_surcharge_pct']}% on {no_meter}% of units"), R(b["tod"], 0)],
+                ["Time-of-day", (f"peak +{g(peak_m)}% on {i['peak_share']:g}%, night −{C['tod']['night_rebate_pct']}% on {i['night_share']:g}%" if meter
+                                 else f"no ToD meter: +{g(peak_0)}% on {no_meter}% of units" if peak_0 else "no ToD meter: no peak charge"), R(b["tod"], 0)],
                 ["Fixed charges", f"{b['billed_kw']:g} kW × ₹{b['fixed_rate']}", R(b["fixed"], 0)],
                 ["PF penalty", f"PF {g(i['pf'])}: {b['pf_penalty_pct']:g}% of energy charges (three-phase services)" if b["pf_penalty_pct"] else f"PF {g(i['pf'])}: none (starts below {g(lt_thr)})", R(b["pf_penalty"], 0)],
                 ["Electricity tax", f"{C['electricity_tax_pct']}% of energy + ToD", R(b["tax"], 0)],
                 ["Total", "", R(b["total"], 0)]]
-        notes, status = ([] if not meter else [f"Without a ToD meter TNPDCL may bill the {C['tod']['peak_surcharge_pct']}% peak charge on {no_meter}% of units instead — switch off \"ToD meter fitted\" to see that."]), "ok"
+        notes, status = [], "ok"
+        if peak_m != full or peak_0 != full:
+            notes.append(f"Industries on LT IIIB pay {g(peak_m)}% at peak hours, not {g(full)}%" + (", and nothing until a ToD meter is fitted" if not peak_0 else "") + ": the State Government pays the rest.")
+        elif meter:
+            notes.append(f"Without a ToD meter TNPDCL may bill the {g(full)}% peak charge on {no_meter}% of units instead — switch off \"ToD meter fitted\" to see that.")
         if b["pf_penalty_pct"]:
             notes.append(f"Improve power factor to {g(lt_thr)} or above to avoid the penalty — see the Power factor correction tool.")
             status = "warn"
@@ -724,13 +757,15 @@ def t_transformer_sizing(i, C):
 # ------------------------------------------------------------------ 7 transformer losses / TOC
 def t_transformer_losses(i, C):
     load = i["avg_load"] / 100
+    llf = loss_load(load, C)
+    k = C.get("loss_load_k", 0.2)
     h = i["hours"]
     rows = []
     best = None
     a = h * i["tariff"] * i["years"] / 1000
-    b = a * load * load
+    b = a * llf
     for o in i["options"]:
-        kwh = (o["nll"] * h + o["ll"] * load * load * h) / 1000
+        kwh = (o["nll"] * h + o["ll"] * llf * h) / 1000
         yearly = kwh * i["tariff"]
         toc = o["price"] + yearly * i["years"]
         rows.append([o["name"] or "Offer", R(o["price"], 0), R(kwh, 0), R(yearly, 0), R(toc, 0)])
@@ -745,10 +780,12 @@ def t_transformer_losses(i, C):
                         else (f"{best[0]} and {rows[1][0]} cost the same over {i['years']:g} years." if len(rows) > 1 else f"{best[0]}.")),
             "items": [item("Capitalised no-load loss (A)", R(a, 2), "₹ per W", "2dp"), item("Capitalised load loss (B)", R(b, 2), "₹ per W", "2dp")],
             "table": {"title": f"{i['kva']} kVA offers", "columns": ["Offer", "Price ₹", "Losses kWh/yr", "Loss cost ₹/yr", "Total owning cost ₹"], "rows": rows},
-            "steps": [step("Yearly loss energy", "(no-load W × hours + load W × loading² × hours) ÷ 1000", "kWh"),
-                      step("Total owning cost", f"price + loss cost × {i['years']:g} years", "₹"),
+            "steps": [step("Loss factor", f"{g(k)} × {g(load)} + {g(R(1 - k, 3))} × {g(load)}²" if load < 1 else f"{g(load)}²", R(llf, 3)),
+                      step("Yearly loss energy (kWh)", "(no-load W × hours + load W × loss factor × hours) ÷ 1000", ""),
+                      step("Total owning cost (₹)", f"price + loss cost × {i['years']:g} years", ""),
                       step("Equivalent", "TOC = price + A × no-load W + B × load W", f"A = ₹{g(R(a, 2))}, B = ₹{g(R(b, 2))}")],
-            "notes": ["Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer."]}
+            "notes": ["Simple (undiscounted) comparison. Use the maker's guaranteed losses from the offer.",
+                      "Load goes up and down through the day, so load losses are a little more than at a steady average load. The loss factor counts that."]}
 
 
 # ------------------------------------------------------------------ 8 DG sizing
@@ -848,38 +885,50 @@ def t_solar_rooftop(i, C):
     lim_name, kwp = min(limits, key=lambda x: x[1])
     kwp = math.floor(kwp * 10) / 10 if kwp < 10 else math.floor(kwp)
     gen = kwp * y * 365
-    if i["metering"] == "gross":
-        saving = gen * i["export_rate"]
-        rate_used = i["export_rate"]
-    else:
-        saving = min(gen, need) * i["tariff"] + max(gen - need, 0) * 0
-        rate_used = i["tariff"]
+    how = i["metering"]
+    # units used in the building save the full rate; units sent out earn the feed-in rate (net metering: set off against units
+    # bought, and what is left over in a year lapses); the network charge is on every unit made, except with gross metering
+    net_charge = 0 if how == "gross" else i["network_charge"]
+    paid = 0 if how == "net" else i["export_rate"]
+
+    def split(made):
+        own = 0 if how == "gross" else min(made * i["self_use"] / 100 if how == "feed_in" else made, need)
+        return own, (made - own if how != "net" else 0)
+
+    own, out = split(gen)
+    saving = own * i["tariff"] + out * paid - gen * net_charge
     cost = kwp * i["cost_per_kwp"]
     payback = cost / saving if saving > 0 else None
     life = 0.0
     for yr in range(int(s["life_years"])):
         gy = gen * (1 - s["degradation_pct"] / 100) ** yr
-        if i["metering"] == "gross":
-            life += gy * rate_used
-        else:
-            life += min(gy, need) * rate_used * (1 + s["tariff_escalation_pct"] / 100) ** yr
+        up = (1 + s["tariff_escalation_pct"] / 100) ** yr
+        o1, o2 = split(gy)
+        life += (o1 * i["tariff"] - gy * net_charge) * up + o2 * paid  # the feed-in rate is fixed for the life of the plant
     co2 = gen * C["co2_kg_per_kwh"] / 1000
     steps = [step("Size for your consumption", f"{ind(need)} kWh ÷ ({g(y)} × 365)", R(k_need, 1), "kWp"),
              step("Size your roof allows", f"{i['roof_area']:g} m² ÷ {s['area_per_kwp_sqm']} m²/kWp", R(k_roof, 1), "kWp"),
              step("Allowed by sanctioned load", "≤ sanctioned load", R(k_cap, 1), "kWp"),
              step("Yearly generation", f"{kwp:g} kWp × {g(y)} × 365", R(gen, 0), "kWh")]
+    bits = ([f"{ind(R(own, 0))} used × ₹{g(i['tariff'])}"] if own else []) + ([f"{ind(R(out, 0))} sent out × ₹{g(paid)}"] if out else [])
+    steps.append(step("Yearly saving", " + ".join(bits or ["0"]) + (f" − {ind(R(gen, 0))} made × ₹{g(net_charge)}" if net_charge else ""), R(saving, 0), "₹"))
     return {"headline": {"label": "Solar plant", "value": kwp, "unit": "kWp", "sub": f"limited by {lim_name}"},
-            "verdict": (f"A {kwp:g} kWp plant makes about {R(gen / 1000, 1):g} MWh a year, saving ₹{R(saving / 100000, 2):g} lakh a year with a {R(payback, 1):g}-year payback."
+            "verdict": (f"A {kwp:g} kWp plant makes about {R(gen / 1000, 1):g} MWh a year, saving ₹{R(saving / 100000, 2):g} lakh a year. It pays back in {g(pay_in(payback)[0])} {pay_in(payback)[1]}."
                         if payback else "No savings at these inputs."),
             "items": [item("Plant size", kwp, "kWp", "1dp", "accent"), item("Yearly generation", R(gen, 0), "kWh", "int"),
                       item("Share of your consumption", R(min(gen / need * 100, 100) if need else 0, 0), "%", "int"),
-                      item("Yearly saving", R(saving, 0), "₹", "inr"), item("Investment", R(cost, 0), "₹", "inr"),
-                      item("Payback", R(payback, 1) if payback else "—", "years", "1dp"), item("25-year savings", R(life, 0), "₹", "inr"),
+                      item("Yearly saving", R(saving, 0), "₹", "inr"), item("Network charge, already taken off", R(gen * net_charge, 0), "₹", "inr"), item("Investment", R(cost, 0), "₹", "inr"),
+                      pay_item(payback), item("25-year savings", R(life, 0), "₹", "inr"),
                       item("CO₂ avoided", R(co2, 1), "tonnes/year", "1dp"), item("Roof area used", R(kwp * s["area_per_kwp_sqm"], 0), "m²", "int"),
                       item("Size for your consumption", R(k_need, 1), "kWp", "1dp"), item("Size your roof allows", R(k_roof, 1), "kWp", "1dp"),
                       item("Allowed by sanctioned load", R(k_cap, 1), "kWp", "1dp")],
-            "steps": steps, "notes": [f"Yield for {i['town']}: {g(y)} kWh/kWp/day (typical). Tamil Nadu metering rules and charges change — verify the current order.",
-                                      f"CO₂ at {C['co2_kg_per_kwh']} kg/kWh ({C['co2_basis']}).", "Delivered with Sensoper Controls and Renewables, our group's solar company."]}
+            "steps": steps, "notes": [f"Yield for {i['town']}: {g(y)} kWh/kWp/day (typical).",
+                                      {"feed_in": "In Tamil Nadu industry, shops and offices up to 999 kW get net feed-in; only homes can choose net metering.",
+                                       "net": "In Tamil Nadu net metering is for homes. Units left over at the end of the year are not paid for.",
+                                       "gross": "With gross metering every unit goes to the grid at the feed-in rate, and your own bill stays as it is."}[how]]
+            + (["The Madras High Court has ruled against network charges on industries' own-use rooftop solar, and the matter is not settled. Put 0 if you are not billed for it."] if how == "feed_in" else [])
+            + ([f"The {g(C['electricity_tax_pct'])}% electricity tax you also save on units you don't buy is not counted."] if how != "gross" else [])
+            + [f"CO₂ at {C['co2_kg_per_kwh']} kg/kWh ({C['co2_basis']}).", "Delivered with Sensoper Controls and Renewables, our group's solar company."]}
 
 
 # ------------------------------------------------------------------ 11 EV chargers
@@ -1002,7 +1051,6 @@ def t_fault_level(i, C):
     ik2 = c * v / (SQ3 * math.hypot(r2, x2)) / 1000
     kappa = 1.02 + 0.98 * math.exp(-3 * r2 / x2)
     ip = kappa * math.sqrt(2) * ik2
-    lst = C["breakers"]["acb_ka"] if ik2 > 50 else C["breakers"]["mccb_ka"]
     bc = next_std(ik2, sorted(set(C["breakers"]["mccb_ka"] + C["breakers"]["acb_ka"])))
     flc = i["kva"] * 1000 / (SQ3 * v)
     return {"headline": {"label": "Fault level at the panel", "value": R(ik2, 1), "unit": "kA"},
@@ -1232,11 +1280,12 @@ def t_energy_savings(i, C):
         name = "LED retrofit"
     elif i["measure"] == "vfd":
         f = i["flow"] / 100
+        s = i["static_head"] / 100  # the height a pump lifts is there at any speed; only the friction part falls with flow²
         p_thr = i["motor_kw"] * (0.55 + 0.45 * f) / 0.92
-        p_vfd = i["motor_kw"] * f ** 3 / 0.97 / 0.92
+        p_vfd = i["motor_kw"] * f * (s + (1 - s) * f * f) / 0.97 / 0.92
         old, new = p_thr * h, p_vfd * h
         steps = [step("With throttle valve / damper", f"{i['motor_kw']:g} kW × (0.55 + 0.45 × {f:g}) ÷ 0.92", R(p_thr, 2), "kW"),
-                 step("With VFD (affinity law)", f"{i['motor_kw']:g} kW × {f:g}³ ÷ 0.97 ÷ 0.92", R(p_vfd, 2), "kW")]
+                 step("With VFD (affinity law)", f"{i['motor_kw']:g} kW × {f:g}³ ÷ 0.97 ÷ 0.92" if not s else f"{i['motor_kw']:g} kW × {f:g} × ({g(s)} + {g(R(1 - s, 3))} × {f:g}²) ÷ 0.97 ÷ 0.92", R(p_vfd, 2), "kW")]
         name = "VFD"
     else:
         out = i["motor_kw"] * i["load_pct"] / 100
@@ -1250,7 +1299,7 @@ def t_energy_savings(i, C):
     payback = i["cost"] / rupees if rupees > 0 else None
     co2 = save * C["co2_kg_per_kwh"] / 1000
     if save > 0.5:
-        verdict = f"{name} saves about {ind(R(save, 0))} kWh (₹{ind(R(rupees, 0))}) a year" + (f" and pays back in {R(payback, 1):g} years." if payback else ".")
+        verdict = f"{name} saves about {ind(R(save, 0))} kWh (₹{ind(R(rupees, 0))}) a year" + (f" and pays back in {g(pay_in(payback)[0])} {pay_in(payback)[1]}." if payback else ".")
     elif save < -0.5:
         verdict = f"At these inputs the {mid} uses about {ind(R(-save, 0))} kWh (₹{ind(R(-rupees, 0))}) a year more, so it doesn't pay." + (
             " At full flow a VFD only adds its own losses; it saves when the flow is reduced." if i["measure"] == "vfd" else "")
@@ -1263,7 +1312,7 @@ def t_energy_savings(i, C):
             "verdict": verdict,
             "items": [item("Energy before", R(old, 0), "kWh/yr", "int"), item("Energy after", R(new, 0), "kWh/yr", "int"),
                       item("Saved", R(save, 0), "kWh/yr", "int", "good" if save > 0 else "bad"), item("Saved", R(rupees, 0), "₹/yr", "inr", "good" if save > 0 else "bad"),
-                      item("Payback", R(payback, 1) if payback else "—", "years", "1dp"), item("CO₂ avoided", R(co2, 2), "tonnes/yr", "2dp")],
+                      pay_item(payback), item("CO₂ avoided", R(co2, 2), "tonnes/yr", "2dp")],
             "steps": steps, "notes": [f"CO₂ at {C['co2_kg_per_kwh']} kg/kWh ({C['co2_basis']})."]}
 
 
@@ -1286,7 +1335,7 @@ def t_earthing(i, C):
             lab = next(x["l"] for x in SPEC["earthing"]["inputs"] if x["k"] == "length")
             raise CalcError(f"{lab}: too short for a strip buried {t:g} m deep; use at least {g(R(min_l, 1))} m")
         r1 = rho / (2 * math.pi * L) * math.log(arg)
-        f = f"ρ ÷ (2πL) × ln(2L² ÷ (w × t))"
+        f = "ρ ÷ (2πL) × ln(2L² ÷ (w × t))"
 
     # several electrodes in a line, spaced s apart: R = R1 × (1 + λα) ÷ n, α = ρ ÷ (2π R1 s), λ ≈ 2 × (1/2 + … + 1/n)
     space = max(4.0, 2 * max(i["plate_w"], i["plate_h"])) if i["electrode"] == "plate" else max(2 * i["length"], 2.0)

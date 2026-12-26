@@ -12,6 +12,10 @@
   --font-scripts: "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Bengali", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Nirmala UI", "Noto Sans Arabic", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", var(--font-scripts);
   --font-display: "Outfit", "Plus Jakarta Sans", var(--font-scripts);
+  /* charts: the first series is ink, the second amber (they differ in lightness too, so colour-blind readers see two), plans and context steel */
+  --chart-1: #0F172A;
+  --chart-2: #D97706;
+  --chart-3: #94A3B8;
   /* "only light": phone browsers in dark mode (Samsung Internet, Chrome's "darken websites", MIUI) must not repaint the
      white header, the logo or the pages; the staff ERP's own dark theme below still switches to dark */
   color-scheme: only light;
@@ -28,11 +32,18 @@ html:lang(ur) { --font-scripts: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe 
   --fg: 241 245 249;
   --muted: 160 174 192;
   --edge: 51 65 85;
+  --chart-1: #E2E8F0;
+  --chart-2: #FFB020;
+  --chart-3: #7C8DA5;
   color-scheme: dark;
 }
 /* ERP dark mode: navy links, navy buttons and navy chips would vanish into the navy page, so in the work area and
    in windows they lift to slate, and links turn yellow (the menu keeps its navy) */
 [data-spi-theme="dark"] .text-cable { color: #FFCC1F; }
+/* the green, orange and red words are dark shades made for white paper; on navy they need their light shades */
+[data-spi-theme="dark"] .text-good { color: #4ADE80; }
+[data-spi-theme="dark"] .text-warn { color: #FBBF24; }
+[data-spi-theme="dark"] .text-bad { color: #FCA5A5; }
 [data-spi-theme="dark"] main .bg-ink, [data-spi-theme="dark"] [role="dialog"] .bg-ink { background-color: #334155; }
 [data-spi-theme="dark"] main .hover\:bg-ink-700:hover, [data-spi-theme="dark"] [role="dialog"] .hover\:bg-ink-700:hover { background-color: #475569; }
 
@@ -83,6 +94,17 @@ html:lang(ur) { --font-scripts: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe 
   @media (min-width: 640px) { .pb-callbar { padding-bottom: 0; } }
   .px-safe { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   /* touch screens: a link or small control gets a row at least 36 px tall to tap (a mouse doesn't need it) */
+  .link { @apply text-fg underline decoration-signal decoration-2 underline-offset-[3px] hover:decoration-fg; }
+  /* date boxes: the day in words over the browser's own figures, until the box is being typed in */
+  .day-words { display: flex; }
+  .day-box.day-worded { color: transparent; }
+  @media (hover: hover) and (pointer: fine) {
+    .day-box { cursor: pointer; }
+    .day-box.day-worded:focus { color: rgb(var(--fg)); }
+    .day-worded:focus ~ .day-words { display: none; }
+  }
+  /* what a lesson brings into view stays clear of the header and the bar at the bottom of a phone */
+  [data-tour] { scroll-margin: 80px 0 90px; }
   .tap { display: inline-flex; align-items: center; }
   @media (pointer: coarse) { .tap { min-height: 36px; } }
   /* keyboard-shortcut hints: only on computers with a mouse and keyboard */

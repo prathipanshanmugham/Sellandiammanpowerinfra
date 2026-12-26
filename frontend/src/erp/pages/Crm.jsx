@@ -1,95 +1,87 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Plus, Flame, AlertTriangle, Clock, Users, LayoutGrid, List } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar as RBar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
-import { api, errMsg } from "@/lib/api";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Plus, AlertTriangle, Clock, UserRound } from "lucide-react";
+import { api, errMsg, useMedia } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { inr, num, pct, ago, fmtDate } from "@/lib/format";
-import { Button, Badge, Skeleton, Dialog, Field, Select, Input, SwipeHint } from "@/components/ui/kit";
+import { Button, Skeleton, Select, SwipeHint } from "@/components/ui/kit";
 import { toast } from "sonner";
 import { useApi, useInvalidate, optLabel } from "../lib";
-import { PageHead, Kpi, Panel, Table, usePageTitle } from "../ui";
-import { RefPicker } from "../fields";
+import { ChartPanel } from "../charts";
+import { PageHead, Panel, Table, usePageTitle } from "../ui";
+import { StageDialog } from "../extras";
+import { ViewSwitch, leadsView } from "../EntityList";
+import { Numbers } from "./Ops";
 
+const DONE = ["won", "lost", "on_hold"];
 export function Pipeline() {
-  const { meta, can } = useAuth();
+  const phone = useMedia("(max-width: 767.98px)");
+  return leadsView(phone) === "list" ? <Navigate to="/erp/e/leads" replace /> : <Board />;
+}
+
+function Board() {
+  const { meta, can, user } = useAuth();
   const nav = useNavigate();
-  const [owner, setOwner] = useState(null);
+  const [mine, setMine] = useState(false);
   const [service, setService] = useState("");
-  const { data, isLoading, refetch } = useApi("/crm/pipeline", { owner: owner || undefined, service: service || undefined });
+  const { data, isLoading, refetch } = useApi("/crm/pipeline", { owner: mine ? user.id : undefined, service: service || undefined });
   const [drag, setDrag] = useState(null);
   const [over, setOver] = useState(null);
   const [ask, setAsk] = useState(null);
-  const [ownerRefs, setOwnerRefs] = useState({});
+  const [ended, setEnded] = useState(false);
   const invalidate = useInvalidate();
-  usePageTitle("Pipeline");
+  usePageTitle("Leads");
   const fService = meta?.entities?.leads?.fields.find((f) => f.k === "service");
   async function move(lead, stage, extra = {}) {
     if ((stage === "lost" && !extra.lost_reason) || (stage === "on_hold" && !extra.hold_until)) { setAsk({ lead, stage }); return; }
-    try { await api.post(`/crm/leads/${lead.id}/move`, { stage, ...extra }); toast.success(`Moved to ${meta.options.lead_stages.find((s) => s.value === stage)?.label}`); setAsk(null); refetch(); invalidate("/e/leads"); } catch (ex) { toast.error(errMsg(ex)); }
+    try { await api.post(`/crm/leads/${lead.id}/move`, { stage, ...extra }); toast.success(`Now: ${meta.options.lead_stages.find((s) => s.value === stage)?.label}`); setAsk(null); refetch(); invalidate("/e/leads"); invalidate("/dashboard"); } catch (ex) { toast.error(errMsg(ex)); }
   }
   const now = new Date().toISOString();
+  const cols = (data?.columns || []).filter((c) => ended || !DONE.includes(c.stage));
+  const hidden = (data?.columns || []).filter((c) => DONE.includes(c.stage)).reduce((a, c) => a + c.count, 0);
   return (
-    <div className="pb-10">
-      <PageHead icon="route" title="Sales pipeline" sub={data ? `Weighted value ${inr(data.weighted_value, { compact: true })}. Drag a card to change its stage.` : "Every open lead by stage"}
-        actions={<>
-          <div className="w-[180px]"><RefPicker f={{ ref: "users" }} value={owner} onChange={setOwner} refs={{ users: ownerRefs }} onRefTitle={(e, id, t) => setOwnerRefs((r) => ({ ...r, [id]: t }))} placeholder="Everyone" className="h-9" /></div>
-          <div className="w-[170px]"><Select value={service} onChange={(e) => setService(e.target.value)} options={meta?.options?.services || []} placeholder="All services" className="h-9" /></div>
-          <Button size="sm" variant="outline" as={Link} to="/erp/e/leads"><List className="h-4 w-4" />List</Button>
-          {can("crm", "w") && <Button size="sm" as={Link} to="/erp/e/leads?new=1"><Plus className="h-4 w-4" />New lead</Button>}
-        </>} />
+    <div className="pb-6">
+      <PageHead title="Leads" sub="Every enquiry, from the first call to won. Open a card to see it, or drag it to the next stage."
+        actions={<><ViewSwitch now="board" />{can("crm", "w") && <Button size="lg" className="min-h-11 px-5 text-[15px]" as={Link} to="/erp/e/leads?new=1" data-tour="list-new"><Plus className="h-5 w-5" />New lead</Button>}</>} />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Button variant={mine ? "dark" : "outline"} aria-pressed={mine} className="h-10 text-[15px] font-medium" onClick={() => setMine((x) => !x)}><UserRound className="h-4 w-4" />Mine</Button>
+        <div className="w-[200px]"><Select value={service} aria-label="Service" onChange={(e) => setService(e.target.value)} options={meta?.options?.services || []} placeholder="Every service" className="text-[15px]" /></div>
+        {hidden > 0 && <button type="button" onClick={() => setEnded((x) => !x)} className="tap px-1 text-[15px] link">{ended ? "Hide won, lost and on hold" : `Show won, lost and on hold (${hidden})`}</button>}
+      </div>
       {isLoading || !data ? <Skeleton className="h-96" /> : (
         <>
-        <SwipeHint>Swipe sideways for every stage</SwipeHint>
-        <div data-hscroll="" className="scrollbar-thin -mx-3 flex gap-3 overflow-x-auto px-3 pb-4 sm:-mx-5 sm:px-5">
-          {data.columns.map((c) => {
-            const st = meta.entities.leads.status.states.find((s) => s.value === c.stage);
-            return (
+          <SwipeHint>Swipe sideways for every stage</SwipeHint>
+          <div data-hscroll="" data-tour="board" className="scrollbar-thin -mx-3 flex gap-3 overflow-x-auto px-3 pb-4 sm:-mx-5 sm:px-5 lg:-mx-7 lg:px-7">
+            {cols.map((c) => (
               <section key={c.stage} aria-label={c.label} onDragOver={(e) => { e.preventDefault(); setOver(c.stage); }} onDragLeave={() => setOver(null)}
                 onDrop={(e) => { e.preventDefault(); setOver(null); if (drag && drag.stage !== c.stage) move(drag, c.stage); setDrag(null); }}
-                className={cn("flex w-[272px] shrink-0 flex-col rounded-xl bg-fg/[.04] transition-colors", over === c.stage && "bg-signal-soft ring-2 ring-signal")}>
-                <header className="flex items-center justify-between px-3 py-2.5">
-                  <span className="flex items-center gap-2 text-sm font-semibold"><Badge tone={st?.tone} dot>{c.label}</Badge><span className="text-muted tabular">{c.count}</span></span>
-                  <span className="text-xs text-muted tabular">{inr(c.value, { compact: true })}</span>
-                </header>
+                className={cn("flex w-[264px] shrink-0 flex-col rounded-lg bg-fg/[.045]", over === c.stage && "bg-signal-soft ring-2 ring-signal")}>
+                <header className="flex items-baseline justify-between gap-2 px-3 pb-1.5 pt-3"><h2 className="font-sans text-[15.5px] font-semibold tracking-normal">{c.label} <span className="font-normal text-muted tabular">{c.count}</span></h2>{c.value > 0 && <span className="text-[13.5px] text-muted tabular">{inr(c.value, { compact: true })}</span>}</header>
                 <ul className="flex-1 space-y-2 px-2 pb-2">
                   {c.items.map((l) => {
                     const late = l.response_due_at && !l.first_response_at && l.response_due_at < now;
                     const follow = l.next_follow_up && l.next_follow_up.slice(0, 10) <= now.slice(0, 10);
                     return (
-                      <li key={l.id} draggable={can("crm", "w")} onDragStart={() => setDrag(l)} onDragEnd={() => setDrag(null)}>
-                        <button type="button" onClick={() => nav(`/erp/e/leads/${l.id}`)} className={cn("block w-full rounded-lg border border-edge bg-surface p-3 text-left shadow-card hover:border-fg/25", drag?.id === l.id && "opacity-50")}>
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{l.company || l.name}</span><span className="block truncate text-xs text-muted">{l.company ? l.name : ""}{l.town ? `${l.company ? ", " : ""}${l.town}` : ""}</span></span>
-                            {l.score >= 85 && <Flame className="h-4 w-4 shrink-0 text-bad" aria-label="Hot lead" />}
-                          </div>
-                          <p className="mt-1.5 truncate text-xs">{optLabel(meta, fService, l.service)}{l.load_kva ? `, ${num(l.load_kva)} kVA` : ""}{["LT", "HT"].includes(l.supply) ? ` ${l.supply}` : ""}</p>
-                          <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
-                            <span className="truncate text-muted">{data.refs?.users?.[l.owner_id] || "Unassigned"}</span>
-                            {late ? <span className="flex items-center gap-1 font-semibold text-bad"><AlertTriangle className="h-3 w-3" />Reply overdue</span>
-                              : follow ? <span className="flex items-center gap-1 font-semibold text-warn"><Clock className="h-3 w-3" />Follow up</span>
-                                : l.value ? <span className="font-semibold tabular">{inr(l.value, { compact: true })}</span> : <span className="text-muted">{ago(l.created_at)}</span>}
-                          </div>
+                      <li key={l.id} draggable={can("crm", "w")} onDragStart={() => setDrag({ ...l, stage: c.stage })} onDragEnd={() => setDrag(null)}>
+                        <button type="button" onClick={() => nav(`/erp/e/leads/${l.id}`)} className={cn("block w-full rounded-md border border-edge bg-surface px-3 py-2.5 text-left hover:border-fg/30", drag?.id === l.id && "opacity-50")}>
+                          <span className="block truncate text-[15.5px] font-semibold">{l.company || l.name}</span>
+                          <span className="mt-0.5 block truncate text-[14px] text-muted">{[optLabel(meta, fService, l.service), l.load_kva ? `${num(l.load_kva)} kVA` : "", l.town].filter(Boolean).join(", ") || "—"}</span>
+                          {late ? <span className="mt-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-bad"><AlertTriangle className="h-4 w-4" />Not called yet</span>
+                            : follow ? <span className="mt-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-warn"><Clock className="h-4 w-4" />Follow up now</span>
+                              : <span className="mt-1.5 flex justify-between gap-2 text-[13.5px] text-muted"><span className="truncate">{data.refs?.users?.[l.owner_id] || "Nobody yet"}</span><span className="shrink-0 tabular">{l.value ? inr(l.value, { compact: true }) : ago(l.created_at)}</span></span>}
                         </button>
                       </li>
                     );
                   })}
-                  {!c.items.length && <li className="rounded-lg border border-dashed border-edge px-3 py-6 text-center text-xs text-muted">Drop a lead here</li>}
+                  {!c.items.length && <li className="px-3 py-6 text-center text-[14px] text-muted">None</li>}
                 </ul>
               </section>
-            );
-          })}
-        </div>
+            ))}
+          </div>
         </>
       )}
-      <Dialog open={!!ask} onOpenChange={(x) => !x && setAsk(null)} title={ask?.stage === "lost" ? "Why was it lost?" : "Put on hold until"}
-        footer={<><Button variant="outline" onClick={() => setAsk(null)}>Cancel</Button><Button onClick={() => move(ask.lead, ask.stage, ask)}>Save</Button></>}>
-        {ask?.stage === "lost" ? (
-          <div className="space-y-3"><Field label="Reason" required><Select value={ask.lost_reason || ""} onChange={(e) => setAsk((a) => ({ ...a, lost_reason: e.target.value }))} options={meta.options.lost_reasons || []} placeholder="Choose" /></Field>
-            <Field label="Note"><Input value={ask.lost_note || ""} onChange={(e) => setAsk((a) => ({ ...a, lost_note: e.target.value }))} /></Field></div>
-        ) : ask && <Field label="Get back in touch on" required><Input type="date" value={ask.hold_until || ""} onChange={(e) => setAsk((a) => ({ ...a, hold_until: e.target.value }))} /></Field>}
-      </Dialog>
+      {ask && <StageDialog stage={ask.stage} onClose={() => setAsk(null)} onSave={(v) => move(ask.lead, ask.stage, v)} />}
     </div>
   );
 }
@@ -99,56 +91,30 @@ export function Marketing() {
   const to = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const frm = new Date(Date.now() + 5.5 * 3600e3 - (Number(days) - 1) * 864e5).toISOString().slice(0, 10);
   const { data, isLoading } = useApi("/crm/marketing", days === "90" ? null : { frm, to });
-  const tools = useMemo(() => (data?.tools || []).slice().sort((a, b) => b.runs - a.runs), [data]);
+  const tools = useMemo(() => (data?.tools || []).slice().sort((a, b) => b.runs - a.runs).slice(0, 8), [data]);
   usePageTitle("Marketing results");
   if (isLoading || !data) return <Skeleton className="h-96" />;
   const src = data.by_source.slice().sort((a, b) => b.leads - a.leads);
   return (
-    <div className="space-y-5 pb-10">
-      <PageHead icon="megaphone" title="Marketing results" sub={`${fmtDate(data.from)} to ${fmtDate(data.to)}. Where leads come from, what they cost and how many turn into work.`}
-        actions={<div className="w-[160px]"><Select value={days} onChange={(e) => setDays(e.target.value)} options={[{ value: "30", label: "Last 30 days" }, { value: "90", label: "Last 90 days" }, { value: "365", label: "Last 12 months" }]} className="h-9" /></div>} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Kpi label="Leads" value={data.total} fmt="int" />
-        <Kpi label="Won" value={data.won} fmt="int" sub={data.total ? `${pct((data.won / data.total) * 100)} conversion` : undefined} />
-        <Kpi label="Ad spend" value={data.spend} fmt="inr" sub={data.total ? `${inr(data.spend / data.total)} a lead` : undefined} />
-        <Kpi label="Median first reply" value={data.median_first_response_min} fmt="min" tone={data.median_first_response_min > 30 ? "warn" : "good"} />
-        <Kpi label="Replied within target" value={data.responded_in_time_pct} fmt="pct" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Panel title="Leads and wins by month">
-          <div className="h-60">
-            <ResponsiveContainer>
-              <BarChart data={data.by_month} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid stroke="rgb(var(--edge))" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: "rgb(var(--muted))" }} tickLine={false} axisLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "rgb(var(--muted))" }} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} cursor={{ fill: "rgb(var(--fg) / .04)" }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <RBar dataKey="leads" name="Leads" fill="#94A3B8" radius={[3, 3, 0, 0]} />
-                <RBar dataKey="won" name="Won" fill="#FFC400" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
-        <Panel title="Calculators that bring leads" bodyClass="p-0">
-          <Table dense columns={[{ label: "Calculator", render: (t) => <Link to={`/tools/${t.slug}`} target="_blank" className="tap hover:underline">{t.slug.replace(/-/g, " ")}</Link> }, { label: "Runs", right: true, key: "runs" }, { label: "Leads", right: true, key: "leads" },
-            { label: "Rate", right: true, render: (t) => (t.runs ? pct((t.leads / t.runs) * 100, 0) : "—") }]} rows={tools} empty="No calculator use yet" />
-        </Panel>
-      </div>
-      <Panel title="By source" sub="Revenue is the value of won leads; ROI = revenue ÷ spend" bodyClass="p-0">
+    <div className="space-y-5 pb-6">
+      <PageHead className="mb-0" title="Marketing results" sub={`Where leads come from, what they cost and how many turn into work. ${fmtDate(data.from)} to ${fmtDate(data.to)}.`}
+        actions={<div className="w-[180px]"><Select value={days} aria-label="Period" onChange={(e) => setDays(e.target.value)} options={[{ value: "30", label: "Last 30 days" }, { value: "90", label: "Last 90 days" }, { value: "365", label: "Last 12 months" }]} className="h-11 text-[15px]" /></div>} />
+      <Numbers items={[{ label: "Leads", value: num(data.total) }, { label: "Won", value: num(data.won), sub: data.total ? `${pct((data.won / data.total) * 100, 0)} of the leads` : undefined }, { label: "Spent on adverts", value: inr(data.spend, { compact: true }), sub: data.total ? `${inr(data.spend / data.total)} for each lead` : undefined },
+        { label: "Called in time", value: data.responded_in_time_pct === null || data.responded_in_time_pct === undefined ? "—" : pct(data.responded_in_time_pct, 0), sub: data.median_first_response_min ? `Usually within ${num(data.median_first_response_min, 0)} min` : undefined }]} />
+      <Panel title="By source" sub="Where the lead first heard of us" bodyClass="p-0">
         <Table columns={[
-          { label: "Source", render: (s) => <Link to={`/erp/e/leads?source=${s.source}`} className="tap font-medium hover:underline">{s.label}</Link> },
-          { label: "Leads", right: true, key: "leads" }, { label: "Won", right: true, key: "won" },
-          { label: "Conversion", right: true, render: (s) => pct(s.conversion_pct) },
-          { label: "Replied on time", right: true, render: (s) => (s.responded ? `${s.responded_in_time}/${s.responded}` : "—") },
-          { label: "Spend", right: true, render: (s) => (s.spend ? inr(s.spend) : "—") },
-          { label: "Cost a lead", right: true, render: (s) => (s.cost_per_lead ? inr(s.cost_per_lead) : "—") },
-          { label: "Revenue", right: true, render: (s) => inr(s.revenue, { compact: true }) },
-          { label: "ROI", right: true, render: (s) => (s.roi ? `${num(s.roi)}×` : "—") },
-        ]} rows={src} />
+          { label: "Source", render: (s) => <Link to={`/erp/e/leads?source=${s.source}`} className="tap font-semibold hover:underline">{s.label}</Link> },
+          { label: "Leads", right: true, key: "leads" }, { label: "Won", right: true, render: (s) => <>{s.won}{s.leads ? <span className="text-muted"> ({pct(s.conversion_pct, 0)})</span> : null}</> },
+          { label: "Spent", right: true, render: (s) => (s.spend ? inr(s.spend) : "—") }, { label: "Cost of a lead", right: true, render: (s) => (s.cost_per_lead ? inr(s.cost_per_lead) : "—") },
+          { label: "Work won", right: true, render: (s) => (s.revenue ? inr(s.revenue, { compact: true }) : "—") },
+        ]} rows={src.map((s) => ({ ...s, id: s.source }))} />
       </Panel>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <ChartPanel title="Leads and wins by month" rows={data.by_month} series={[{ key: "leads", label: "Leads", color: 3 }, { key: "won", label: "Won", color: 1 }]} />
+        <Panel title="Calculators that bring leads" bodyClass="p-0">
+          <Table stack={false} columns={[{ label: "Calculator", render: (t) => <Link to={`/tools/${t.slug}`} target="_blank" className="tap hover:underline">{t.slug.replace(/-/g, " ").replace(/^\w/, (x) => x.toUpperCase())}</Link> }, { label: "Used", right: true, key: "runs" }, { label: "Leads", right: true, key: "leads" }]} rows={tools.map((t) => ({ ...t, id: t.slug }))} empty="Nobody has used one yet" />
+        </Panel>
+      </div>
     </div>
   );
 }
-
-export { Users, LayoutGrid };

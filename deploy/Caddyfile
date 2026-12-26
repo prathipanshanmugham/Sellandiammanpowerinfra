@@ -38,6 +38,14 @@
 		file_server
 	}
 
+	# pictures and voices of the lessons (a changed one gets a new name or a new ?mark, so they can be kept as well)
+	@lessons path /learn/*
+	handle @lessons {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv
+		file_server
+	}
+
 	# the installable app's service worker, manifests and offline page: always check for a newer copy
 	@app path /sw.js /offline.html /site.webmanifest /erp.webmanifest /portal.webmanifest
 	@manifest path *.webmanifest

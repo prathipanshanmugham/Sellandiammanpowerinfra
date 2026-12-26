@@ -356,7 +356,7 @@ async def t_describe(ctx: Ctx, a):
     acts = [{"action": k, "label": x.get("label"), "allowed_from": x.get("from"), "moves_to": x.get("to"), "needs_fields": x.get("need") or None,
              "needs_reason": bool(x.get("reason")) or None} for k, x in (e.get("actions") or {}).items()]
     if e.get("approval"):
-        acts.insert(0, {"action": "submit", "label": "Submit for approval", "allowed_from": e["approval"].get("from")})
+        acts.insert(0, {"action": "submit", "label": "Send for approval", "allowed_from": e["approval"].get("from")})
     return compact({"type": a["type"], "label": e.get("label"), "plural": e.get("plural"), "module": e.get("module"), "your_access": e.get("perm"),
                     "status_field": st.get("field"), "statuses": [{"value": s["value"], "label": s.get("label")} for s in st.get("states", [])],
                     "fields": [_field_info(f, m.get("options") or {}) for f in e["fields"]], "actions": [compact(x) for x in acts],
