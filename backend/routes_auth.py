@@ -260,11 +260,16 @@ async def notifications_read(body: dict, user=Depends(current_user)):
 @router.put("/me/preferences")
 async def my_prefs(body: dict, user=Depends(current_user)):
     allowed = {k: bool(v) for k, v in (body.get("notify_prefs") or {}).items() if k in ("email", "whatsapp", "digest")}
-    upd = {"notify_prefs": allowed}
+    upd = {"notify_prefs": allowed} if "notify_prefs" in body else {}
+    if isinstance(body.get("learn"), dict):  # the lessons this person finished, and the language they read them in
+        upd["learn"] = {"lang": "ta" if body["learn"].get("lang") == "ta" else "en", "done": [str(x)[:40] for x in body["learn"].get("done") or []][:200]}
+    if body.get("delegate_to") == user["id"]:
+        raise HTTPException(422, "Choose someone else to cover for you")
     if "delegate_to" in body:
         upd["delegate_to"] = body.get("delegate_to") or None
         upd["delegate_until"] = body.get("delegate_until") or None
-    await db.users.update_one({"id": user["id"]}, {"$set": upd})
+    if upd:
+        await db.users.update_one({"id": user["id"]}, {"$set": upd})
     return {"ok": True}
 
 
@@ -352,14 +357,17 @@ async def update_user(uid: str, body: dict, user=Depends(require("users", "w")))
     for k in ("name", "designation", "department", "branch_ids", "active", "account_id", "vendor_id", "contact_id", "partner_id", "phone"):
         if k in body:
             upd[k] = body[k]
+    if "super_admin" in (body.get("role"), u["role"]) and user["role"] != "super_admin":
+        raise HTTPException(403, "Only a super admin can change super admin logins")
     if "role" in body:
         if body["role"] not in ROLES:
             raise HTTPException(422, "Unknown role")
-        if "super_admin" in (body["role"], u["role"]) and user["role"] != "super_admin":
-            raise HTTPException(403, "Only a super admin can change super admin logins")
         upd["role"] = body["role"]
-    if uid == user["id"] and upd.get("active") is False:
-        raise HTTPException(409, "You can't switch off your own login")
+    if uid == user["id"] and (upd.get("active") is False or upd.get("role", u["role"]) != u["role"]):
+        raise HTTPException(409, "You can't switch off your own login or change your own role")
+    if u["role"] == "super_admin" and (upd.get("active") is False or upd.get("role", "super_admin") != "super_admin") and \
+            not await db.users.find_one({"role": "super_admin", "active": True, "id": {"$ne": uid}}):
+        raise HTTPException(409, "This is the only super admin. Add another one first.")
     await db.users.update_one({"id": uid}, {"$set": upd})
     if upd.get("active") is False or "role" in upd:
         await db.sessions.update_many({"user_id": uid}, {"$set": {"revoked": True}})
@@ -368,11 +376,19 @@ async def update_user(uid: str, body: dict, user=Depends(require("users", "w")))
     return public_user(u)
 
 
-@router.post("/users/{uid}/link")
-async def user_link(uid: str, user=Depends(require("users", "w"))):
+async def login_i_may_manage(uid, user):
+    """Whoever can make a new password link for a login can sign in as that person, so a super admin's login is only for super admins."""
     u = await db.users.find_one({"id": uid})
     if not u:
         raise HTTPException(404, "User not found")
+    if u.get("role") == "super_admin" and user["role"] != "super_admin":
+        raise HTTPException(403, "Only a super admin can change super admin logins")
+    return u
+
+
+@router.post("/users/{uid}/link")
+async def user_link(uid: str, user=Depends(require("users", "w"))):
+    await login_i_may_manage(uid, user)
     link = await make_link(uid, "invite", days=7)
     await audit(user, "set_password_link", "users", uid)
     return {"set_password_link": link}
@@ -380,6 +396,7 @@ async def user_link(uid: str, user=Depends(require("users", "w"))):
 
 @router.post("/users/{uid}/reset-mfa")
 async def reset_mfa(uid: str, user=Depends(require("users", "w"))):
+    await login_i_may_manage(uid, user)
     await db.users.update_one({"id": uid}, {"$set": {"mfa_enabled": False, "mfa_secret": None, "mfa_recovery": []}})
     await audit(user, "mfa_reset", "users", uid)
     return {"ok": True}

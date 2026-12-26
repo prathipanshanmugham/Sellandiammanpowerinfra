@@ -6,9 +6,13 @@ and detail pages from it (served at /api/meta); the hosted preview runs the same
 Field keys:  k key · t type · l label · req required · opts option list (catalog.OPTIONS key or inline) · ref entity ·
              calc formula (expr.py) · ro read-only · hide tag (cost / salary / bank / internal) · unit · help · group ·
              fields (for t="lines") · default · show {field: value} · multi (refs) · child (lists this record under the
-             referenced record's page)
+             referenced record's page) · pos (must be more than zero) · fmt (gstin / pan / ifsc / pin, checked) ·
+             more (kept under "More details" in the form)
+Entity keys: quick (fields a new form shows first) · order [(start, end)] dates that must be in order · actions: label, from,
+             to, perm, need (must be filled), ask (asked for, may be blank), if (formula: only offered when true)
 """
 from catalog import OPTIONS
+from roles import WRITE_ONLY, LIMITED
 
 TONES = ("gray", "blue", "amber", "green", "red", "violet", "teal")
 
@@ -136,8 +140,8 @@ entity("branches", "settings", "Branch", "Branches", [
 # =========================================================================== CRM
 entity("accounts", "crm", "Client", "Clients", [
     T("name", "Company / client name", req=True, search=True), S("type", "Type", "account_types", filter=True),
-    S("sector", "Sector", "sectors", filter=True), T("gstin", "GSTIN"), T("pan", "PAN"), PH(search=True), EM(search=True),
-    T("website"), TA("address"), T("town", filter=True), T("district"), T("pincode", "PIN code"),
+    S("sector", "Sector", "sectors", filter=True), T("gstin", "GSTIN", fmt="gstin"), T("pan", "PAN", fmt="pan"), PH(search=True), EM(search=True),
+    T("website"), TA("address"), T("town", filter=True), T("district"), T("pincode", "PIN code", fmt="pin"),
     R("owner_id", "Account manager", "users", filter=True), S("source", "Source", "lead_sources"),
     N("credit_days", "Credit days", default=30), M("credit_limit", "Credit limit"),
     L("connections", "Electricity service connections", [T("number", "Service no."), S("supply", "Supply", "supply"),
@@ -174,6 +178,7 @@ entity("leads", "crm", "Lead", "Leads", [
     P("probability", "Probability", ro=True, group="Pipeline"), N("score", "Lead score", ro=True, group="Pipeline", help="0–100 from load, LT/HT, timeline, source and engagement"),
     DTM("next_follow_up", "Next follow-up", group="Pipeline"), DTM("response_due_at", "Respond by", ro=True, group="Pipeline"),
     DTM("first_response_at", "First response", ro=True, group="Pipeline"), B("escalated", ro=True, group="Pipeline"),
+    DTM("won_at", "Won on", ro=True, group="Pipeline"), DTM("lost_at", "Lost on", ro=True, group="Pipeline"),
     S("lost_reason", "Lost reason", "lost_reasons", show={"stage": "lost"}, group="Pipeline"), TA("lost_note", "Lost note", show={"stage": "lost"}, group="Pipeline"),
     DT("hold_until", "Re-engage on", show={"stage": "on_hold"}, group="Pipeline"),
     S("source", "Source", "lead_sources", filter=True, group="Source"), T("source_detail", "Source detail", group="Source"),
@@ -223,7 +228,7 @@ entity("partners", "crm", "Referral partner", "Referral partners", [
 entity("campaigns", "marketing", "Campaign", "Campaigns", [
     T("name", req=True), S("channel", "Channel", "channels", filter=True), DT("start"), DT("end"), M("spend", "Spend"),
     T("utm_campaign", "UTM campaign tag"), TA("notes"),
-], icon="megaphone", list=["name", "channel", "start", "end", "spend"])
+], icon="megaphone", order=[("start", "end")], list=["name", "channel", "start", "end", "spend"])
 
 entity("qr_codes", "marketing", "QR code", "QR codes", [
     T("label", req=True), S("kind", "Placed on", [{"value": v, "label": l} for v, l in (("site_board", "Site board"), ("van", "Vehicle"),
@@ -300,8 +305,10 @@ entity("proposals", "proposals", "Proposal", "Proposals", [
     status={"field": "status", "states": PROPOSAL_STATES}, approval={"amount": "total"},
     actions={"send": {"label": "Mark as sent", "from": ["approved", "draft"], "to": "sent", "perm": "w", "needs_approval_clear": True},
              "accept": {"label": "Client accepted", "from": ["sent"], "to": "accepted", "perm": "w"},
-             "decline": {"label": "Client declined", "from": ["sent"], "to": "declined", "perm": "w", "reason": True},
-             "revise": {"label": "Mark revised", "from": ["sent", "declined", "approved"], "to": "revised", "perm": "w"}},
+             "extend": {"label": "Offer it again", "from": ["expired"], "to": "sent", "perm": "w", "confirm": "Same price, valid again from today. If the price should change, make a revised version instead."},
+             "decline": {"label": "Client declined", "from": ["sent", "expired"], "to": "declined", "perm": "w", "reason": True},
+             "revise": {"label": "Make a revised version", "from": ["sent", "declined", "approved", "expired"], "to": "revised", "perm": "w",
+                        "confirm": "Opens a new draft with its own copy of the estimate. This version stays as it was sent."}},
     portal={"client": "account_id"},
     list=["code", "title", "account_id", "total", "margin_pct", "status", "valid_until"])
 
@@ -328,7 +335,7 @@ entity("bank_guarantees", "tenders", "Bank guarantee", "Bank guarantees", [
     R("tender_id", "Tender", "tenders", child=True), R("project_id", "Project", "projects", child=True), T("bank", req=True), T("bg_no", "BG no.", req=True),
     M("amount", req=True), DT("issued_on"), DT("valid_until", req=True), DT("claim_until", "Claim period ends"), T("beneficiary"),
     M("margin_money", "Margin money", hide="cost"), M("commission", "Bank commission", hide="cost"),
-], icon="shield-check", title="bg_no", number={"prefix": "BG", "kind": "year"},
+], icon="shield-check", title="bg_no", number={"prefix": "BG", "kind": "year"}, order=[("issued_on", "valid_until"), ("valid_until", "claim_until")],
     status={"field": "status", "states": st(("active", "Active", "green"), ("released", "Released", "gray"), ("claimed", "Claimed", "red"), ("expired", "Expired", "amber"))},
     list=["kind", "bg_no", "bank", "amount", "valid_until", "claim_until", "status"])
 
@@ -369,7 +376,7 @@ entity("projects", "projects", "Project", "Projects", [
     TA("solution", group="Website"), TA("results", group="Website"),
     L("highlights", "Key numbers", [T("label"), T("value")], group="Website"), T("year", group="Website"), B("featured", group="Website"),
     FILE("cover", "Cover photo", group="Website"), FILES("photos", "Photos", group="Website"),
-], icon="hard-hat", number={"doc": "PRJ"}, branch=True, title="name", subtitle="account_id",
+], icon="hard-hat", number={"doc": "PRJ"}, branch=True, title="name", subtitle="account_id", order=[("start_date", "end_date"), ("start_date", "actual_end")],
     status={"field": "status", "states": PROJECT_STATES},
     list=["code", "name", "account_id", "supply", "capacity_kva", "contract_value", "manager_id", "percent_complete", "status"],
     portal={"client": "account_id", "consultant": "consultant_ids"})
@@ -378,7 +385,7 @@ entity("milestones", "projects", "Milestone", "Schedule", [
     PROJECT(req=True), T("name", req=True), T("wbs", "WBS"), P("weight_pct", "Weight", default=10), DT("planned_start", req=True),
     DT("planned_end", req=True), DT("actual_start"), DT("actual_end"), P("percent", "% done"), RS("depends_on", "Depends on", "milestones"),
     P("billing_pct", "Payment milestone %"), TA("notes"),
-], icon="calendar-range", sort="planned_start", project=True,
+], icon="calendar-range", sort="planned_start", project=True, order=[("planned_start", "planned_end"), ("actual_start", "actual_end")],
     status={"field": "status", "states": st(("not_started", "Not started", "gray"), ("in_progress", "In progress", "blue"), ("done", "Done", "green"), ("delayed", "Delayed", "red"))},
     list=["wbs", "name", "planned_start", "planned_end", "percent", "status"], portal={"client": "project", "consultant": "project"})
 
@@ -444,8 +451,8 @@ entity("ra_bills", "projects", "RA bill", "RA bills", [
     M("tds", "TDS", calc="round(gross * tds_pct / 100, 2)", ro=True), M("other_deductions", "Other deductions"),
     S("gst_rate", "GST %", "gst_rates", default="18"), M("gst", "GST", calc="round(gross * gst_rate / 100, 2)", ro=True),
     M("net", "Net payable", calc="round(gross + gst - retention - advance_recovery - tds - other_deductions, 2)", ro=True),
-    M("certified_amount", "Certified by client"), DT("certified_on"), R("invoice_id", "Invoice", "invoices", ro=True),
-], icon="receipt-indian-rupee", number={"doc": "RA"}, title="code", project=True, branch=True,
+    M("certified_amount", "Certified by client (without GST)"), DT("certified_on"), R("invoice_id", "Invoice", "invoices", ro=True),
+], icon="receipt-indian-rupee", number={"doc": "RA"}, title="code", project=True, branch=True, order=[("period_from", "period_to")],
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("pending_approval", "Waiting for approval", "amber"), ("approved", "Approved", "teal"),
             ("rejected", "Rejected", "red"), ("submitted", "Submitted to client", "blue"), ("certified", "Certified", "violet"), ("invoiced", "Invoiced", "green"), ("paid", "Paid", "green"))},
     approval={"amount": "gross"},
@@ -542,11 +549,12 @@ entity("liaisons", "liaison", "Approval / liaison", "Approvals & liaison", [
 entity("vendors", "procurement", "Vendor", "Vendors & subcontractors", [
     T("name", req=True, search=True), S("vtype", "Type", [{"value": v, "label": l} for v, l in (("supplier", "Supplier"), ("subcontractor", "Subcontractor"),
       ("labour_contractor", "Labour contractor"), ("transporter", "Transporter / crane hire"), ("service", "Service provider"))], default="supplier", filter=True),
-    MS("categories", "Supplies", "item_groups"), T("gstin", "GSTIN"), T("pan", "PAN"), PH(search=True), EM(), T("contact_person"), TA("address"), T("town"),
+    MS("categories", "Supplies", "item_groups"), T("gstin", "GSTIN", fmt="gstin"), T("pan", "PAN", fmt="pan", help="The 4th letter decides TDS: P or H is 1%, others 2%, no PAN 20%"),
+    PH(search=True), EM(), T("contact_person"), TA("address"), T("town"),
     N("payment_terms_days", "Payment terms", "days", default=30), T("licence_no", "Electrical licence no."), DT("licence_valid_until", "Licence valid until"),
-    T("bank_name", "Bank", hide="bank"), T("bank_account", "Account no.", hide="bank"), T("ifsc", "IFSC", hide="bank"),
+    T("bank_name", "Bank", hide="bank"), T("bank_account", "Account no.", hide="bank"), T("ifsc", "IFSC", hide="bank", fmt="ifsc"),
     L("compliance", "Compliance documents", [T("document"), DT("valid_until"), FILE("file")]),
-    N("rating", "Rating (out of 5)", ro=True), B("active", default=True),
+    N("rating", "Rating (out of 5)", ro=True, help="From deliveries on time and material accepted"), B("active", default=True),
 ], icon="truck", number={"prefix": "V", "kind": "plain"}, search=["name", "phone", "gstin", "code"],
     list=["code", "name", "vtype", "town", "phone", "rating", "active"], portal={"vendor": "id", "subcontractor": "id"})
 
@@ -581,8 +589,8 @@ PO_LINE = [R("item_id", "Item", "items"), TA("description"), T("make"), N("qty",
 entity("purchase_orders", "procurement", "Purchase order", "Purchase orders", [
     R("vendor_id", "Vendor", "vendors", req=True, filter=True, child=True), PROJECT(), R("store_id", "Deliver to store", "stores"),
     R("rfq_id", "RFQ", "rfqs"), R("pr_id", "Material request", "purchase_requests", child=True), DT("date", req=True), DT("delivery_by"),
-    L("lines", "Items", PO_LINE), M("freight"),
-    M("subtotal", calc="round(sum(lines.amount), 2)", ro=True), M("gst", "GST", calc="round(sum(lines.gst), 2)", ro=True),
+    L("lines", "Items", PO_LINE), M("freight", help="GST is added on it at the rate of the goods"),
+    M("subtotal", calc="round(sum(lines.amount), 2)", ro=True), M("gst", "GST", calc="round(sum(lines.gst) * if(subtotal, 1 + freight / subtotal, 1), 2)", ro=True),
     M("total", calc="round(subtotal + gst + freight, 2)", ro=True), TA("terms", default="Delivery to site / store as per schedule. Test certificates and warranty cards to accompany supply. Payment as per agreed terms after receipt and acceptance."),
     L("schedule", "Delivery schedule", [DT("date"), T("note")]),
 ], icon="shopping-cart", number={"doc": "PO"}, title="code", project=True, branch=True,
@@ -617,8 +625,8 @@ entity("vendor_bills", "finance", "Vendor bill", "Vendor bills", [
     P("tds_pct", "TDS", default=0), M("tds", "TDS", calc="round(subtotal * tds_pct / 100, 2)", ro=True),
     M("total", "Bill total", calc="round(subtotal + gst, 2)", ro=True), M("payable", calc="round(total - tds, 2)", ro=True),
     M("paid", ro=True), M("balance", calc="round(payable - paid, 2)", ro=True),
-    S("match_status", "3-way match", [{"value": v, "label": l} for v, l in (("matched", "Matched"), ("qty_mismatch", "Quantity differs"),
-      ("rate_mismatch", "Rate differs"), ("no_grn", "No goods receipt"), ("no_po", "No PO"))], ro=True),
+    S("match_status", "Checked against PO and goods", [{"value": v, "label": l} for v, l in (("matched", "Matches"), ("qty_mismatch", "Billed more than received"),
+      ("rate_mismatch", "Rate differs from the PO"), ("no_grn", "Goods not received yet"), ("no_po", "No PO"))], ro=True),
     T("eway_bill_no", "E-way bill no."), FILE("file", "Bill copy"),
 ], icon="file-text", number={"prefix": "VB", "kind": "year"}, title="bill_no", branch=True,
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("verified", "Verified", "blue"), ("part_paid", "Part paid", "amber"), ("paid", "Paid", "green"))},
@@ -628,7 +636,7 @@ entity("vendor_bills", "finance", "Vendor bill", "Vendor bills", [
 entity("rate_contracts", "procurement", "Rate contract", "Rate contracts", [
     R("vendor_id", "Vendor", "vendors", req=True, child=True), R("item_id", "Item", "items", req=True), M("rate", req=True),
     DT("valid_from"), DT("valid_to"), TA("notes"),
-], icon="file-lock-2", title="item_id", list=["vendor_id", "item_id", "rate", "valid_from", "valid_to"])
+], icon="file-lock-2", title="item_id", order=[("valid_from", "valid_to")], list=["vendor_id", "item_id", "rate", "valid_from", "valid_to"])
 
 entity("vendor_registrations", "procurement", "Vendor registration", "Vendor registrations (website)", [
     T("company", req=True), S("vtype", "Type", [{"value": "supplier", "label": "Supplier"}, {"value": "subcontractor", "label": "Subcontractor"},
@@ -710,15 +718,16 @@ entity("hires", "plant", "Equipment hire", "Crane & equipment hire", [
     T("equipment", req=True), R("vendor_id", "Vendor", "vendors"), PROJECT(), DT("from_date", req=True), DT("to_date"),
     S("unit", "Charged per", [{"value": v, "label": v} for v in ("day", "hour", "trip", "month")], default="day"), N("qty"), M("rate"),
     M("amount", calc="round(qty * rate, 2)", ro=True),
-], icon="construction", title="equipment", list=["equipment", "vendor_id", "project_id", "from_date", "amount"])
+], icon="construction", title="equipment", order=[("from_date", "to_date")], list=["equipment", "vendor_id", "project_id", "from_date", "amount"])
 
 # =========================================================================== Subcontractors & labour
 entity("work_orders", "subcon", "Work order", "Subcontract work orders", [
     R("vendor_id", "Subcontractor", "vendors", req=True, child=True), PROJECT(req=True), TA("scope", req=True),
     L("lines", "Rates", [TA("description"), S("unit", "Unit", "units"), N("qty"), M("rate"), M("amount", calc="round(qty * rate, 2)", ro=True)]),
-    M("total", calc="round(sum(lines.amount), 2)", ro=True), P("retention_pct", "Retention", default=5), P("tds_pct", "TDS", default=1),
+    M("total", calc="round(sum(lines.amount), 2)", ro=True), P("retention_pct", "Retention", default=5),
+    P("tds_pct", "TDS", help="Left blank, it follows the PAN: 1% individual or HUF, 2% others"),
     DT("start"), DT("end"),
-], icon="file-badge", number={"doc": "WO"}, title="code", project=True, branch=True,
+], icon="file-badge", number={"doc": "WO"}, title="code", project=True, branch=True, order=[("start", "end")],
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("pending_approval", "Waiting for approval", "amber"), ("approved", "Approved", "teal"),
             ("rejected", "Rejected", "red"), ("active", "Active", "blue"), ("completed", "Completed", "green"), ("closed", "Closed", "gray"))},
     approval={"amount": "total"}, actions={"start": {"label": "Start work", "from": ["approved"], "to": "active", "perm": "w"},
@@ -730,10 +739,11 @@ entity("sc_bills", "subcon", "Subcontractor bill", "Subcontractor bills", [
     DT("period_to", req=True),
     L("lines", "Measurements", [TA("description"), S("unit", "Unit", "units"), N("prev_qty", "Previous"), N("this_qty", "This bill"), M("rate"),
       M("amount", calc="round(this_qty * rate, 2)", ro=True)]),
-    M("gross", calc="round(sum(lines.amount), 2)", ro=True), P("retention_pct", "Retention", default=5),
-    M("retention", calc="round(gross * retention_pct / 100, 2)", ro=True), P("tds_pct", "TDS", default=1),
+    M("gross", calc="round(sum(lines.amount), 2)", ro=True), P("retention_pct", "Retention", help="Left blank, as in the work order"),
+    M("retention", calc="round(gross * retention_pct / 100, 2)", ro=True), P("tds_pct", "TDS", help="Left blank, as in the work order"),
     M("tds", "TDS", calc="round(gross * tds_pct / 100, 2)", ro=True), M("advance_recovery"), M("material_recovery", "Material issued (recovery)"),
     M("penalty"), M("net", calc="round(gross - retention - tds - advance_recovery - material_recovery - penalty, 2)", ro=True), M("paid", ro=True),
+    M("balance", calc="round(net - paid, 2)", ro=True),
 ], icon="file-check-2", number={"prefix": "SB", "kind": "year"}, title="code", project=True,
     status={"field": "status", "states": st(("draft", "Submitted", "blue"), ("pending_approval", "Waiting for approval", "amber"), ("approved", "Approved", "teal"),
             ("rejected", "Rejected", "red"), ("paid", "Paid", "green"))},
@@ -827,10 +837,12 @@ entity("amc_contracts", "service", "AMC contract", "AMC contracts", [
     RS("asset_ids", "Equipment covered", "installed_assets"), N("visits_per_year", "Visits per year", default=4),
     M("price", "Contract price (yearly, without GST)", req=True), S("billing", "Billing", [{"value": v, "label": v.replace("_", "-").capitalize()} for v in ("yearly", "half_yearly", "quarterly", "monthly")], default="quarterly"),
     DT("start", req=True), DT("end", req=True), N("response_hours", "Response within", "h", default=4), N("restore_hours", "Restore within", "h", default=24),
-], icon="calendar-check-2", number={"doc": "AMC"}, title="title", branch=True,
+    R("renewed_from", "Renewal of", "amc_contracts", ro=True),
+], icon="calendar-check-2", number={"doc": "AMC"}, title="title", branch=True, order=[("start", "end")],
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("active", "Active", "green"), ("expired", "Expired", "red"), ("renewed", "Renewed", "teal"), ("cancelled", "Cancelled", "gray"))},
     actions={"activate": {"label": "Activate (creates visits)", "from": ["draft"], "to": "active", "perm": "w"},
-             "renew": {"label": "Mark renewed", "from": ["active", "expired"], "to": "renewed", "perm": "w"}},
+             "renew": {"label": "Renew", "from": ["active", "expired"], "to": "renewed", "perm": "w",
+                       "confirm": "Makes a draft for the next period with the same client, equipment, visits and price. Check the price, then activate it."}},
     list=["code", "title", "account_id", "price", "start", "end", "status"], portal={"client": "account_id"})
 
 entity("pm_jobs", "service", "Maintenance visit", "Maintenance visits", [
@@ -843,8 +855,8 @@ entity("pm_jobs", "service", "Maintenance visit", "Maintenance visits", [
     T("signed_by", "Customer signature (name)"), DTM("completed_at", ro=True),
 ], icon="calendar-clock", number={"prefix": "PM", "kind": "year"}, title="code", sort="scheduled_on",
     status={"field": "status", "states": st(("scheduled", "Scheduled", "blue"), ("in_progress", "In progress", "amber"), ("done", "Done", "green"), ("missed", "Missed", "red"))},
-    actions={"start": {"label": "Start visit", "from": ["scheduled"], "to": "in_progress", "perm": "w"},
-             "complete": {"label": "Complete visit", "from": ["in_progress", "scheduled"], "to": "done", "perm": "w", "need": ["signed_by"]}},
+    actions={"start": {"label": "Start visit", "from": ["scheduled", "missed"], "to": "in_progress", "perm": "w"},
+             "complete": {"label": "Complete visit", "from": ["in_progress", "scheduled", "missed"], "to": "done", "perm": "w", "need": ["signed_by"]}},
     list=["code", "account_id", "scheduled_on", "technician_id", "status"], portal={"client": "account_id"})
 
 entity("tickets", "service", "Service request", "Service requests", [
@@ -856,12 +868,12 @@ entity("tickets", "service", "Service request", "Service requests", [
     S("priority", "Priority", "ticket_priority", default="normal", filter=True), T("title", req=True, search=True), TA("description"), FILES("photos"),
     T("contact_name", "Contact"), PH("contact_phone", "Contact phone"), R("assigned_to", "Assigned to", "users", filter=True),
     DTM("respond_by", "Reply by", ro=True), DTM("restore_by", "Fix by", ro=True), DTM("first_response_at", ro=True), DTM("resolved_at", ro=True),
-    B("sla_breached", "Past target", ro=True), L("parts", "Parts used", [R("item_id", "Item", "items"), N("qty")]),
+    B("sla_breached", "Past target", ro=True), DTM("waiting_since", "Waiting for the customer since", ro=True), L("parts", "Parts used", [R("item_id", "Item", "items"), N("qty")]),
     TA("resolution"), N("rating", "Customer rating (1–5)"), TA("feedback"),
 ], icon="life-buoy", number={"prefix": "TKT", "kind": "year"}, title="title", branch=True,
     status={"field": "status", "states": st(("new", "New", "blue"), ("assigned", "Assigned", "violet"), ("in_progress", "In progress", "amber"),
             ("waiting_customer", "Waiting for customer", "gray"), ("resolved", "Resolved", "green"), ("closed", "Closed", "gray"), ("reopened", "Reopened", "red"))},
-    actions={"start": {"label": "Start work", "from": ["new", "assigned", "reopened"], "to": "in_progress", "perm": "w"},
+    actions={"start": {"label": "Start work", "from": ["new", "assigned", "reopened", "waiting_customer"], "to": "in_progress", "perm": "w"},
              "wait": {"label": "Waiting for customer", "from": ["in_progress"], "to": "waiting_customer", "perm": "w"},
              "resolve": {"label": "Resolve", "from": ["in_progress", "waiting_customer", "assigned", "new", "reopened"], "to": "resolved", "perm": "w", "need": ["resolution"]},
              "close": {"label": "Close", "from": ["resolved"], "to": "closed", "perm": "w"},
@@ -881,72 +893,82 @@ entity("invoices", "finance", "Invoice", "Invoices", [
     M("subtotal", calc="round(sum(lines.amount), 2)", ro=True), M("gst", "GST", calc="round(sum(lines.gst), 2)", ro=True),
     M("cgst", "CGST", calc="if(interstate, 0, round(gst / 2, 2))", ro=True), M("sgst", "SGST", calc="if(interstate, 0, round(gst - cgst, 2))", ro=True),
     M("igst", "IGST", calc="if(interstate, gst, 0)", ro=True), M("total", calc="round(subtotal + gst, 2)", ro=True),
-    M("retention", "Retention held"), M("tds_expected", "TDS expected"), M("receivable", calc="round(total - retention - tds_expected, 2)", ro=True),
+    M("retention", "Retention held back"), M("retention_released", "Retention now due", ro=True), M("advance_adjusted", "Advance adjusted"),
+    M("tds_expected", "TDS the client will deduct"), M("other_deductions", "Other deductions"), M("credited", "Credit notes", ro=True),
+    M("receivable", "Amount to collect", calc="round(total - max(retention - retention_released, 0) - advance_adjusted - tds_expected - other_deductions - credited, 2)", ro=True),
     M("paid", "Received", ro=True), M("balance", calc="round(receivable - paid, 2)", ro=True),
     T("irn", "IRN (e-invoice)"), T("eway_bill", "E-way bill"),
-], icon="receipt", number={"doc": "INV"}, title="code", branch=True,
+], icon="receipt", number={"doc": "INV", "at": "issue"}, title="code", branch=True, order=[("date", "due_date")],
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("issued", "Issued", "blue"), ("part_paid", "Part paid", "amber"), ("paid", "Paid", "green"), ("cancelled", "Cancelled", "red"))},
-    actions={"issue": {"label": "Issue invoice", "from": ["draft"], "to": "issued", "perm": "w", "confirm": "After issuing, the invoice can't be edited (use a credit note)."},
+    actions={"issue": {"label": "Issue invoice", "from": ["draft"], "to": "issued", "perm": "w", "confirm": "It gets its invoice number now. After issuing, it can't be edited (use a credit note)."},
+             "release_retention": {"label": "Retention now due", "from": ["issued", "part_paid", "paid"], "to": "part_paid", "perm": "w", "need": ["due_date"],
+                                   "if": "retention - retention_released > 0", "confirm": "Adds the retention held back to the amount the client has to pay."},
              "cancel": {"label": "Cancel", "from": ["issued", "draft"], "to": "cancelled", "perm": "a", "reason": True}},
     list=["code", "itype", "account_id", "date", "total", "balance", "due_date", "status"], portal={"client": "account_id"}, locked=["issued", "part_paid", "paid", "cancelled"])
 
 entity("receipts", "finance", "Receipt", "Receipts", [
-    R("account_id", "Client", "accounts", req=True, child=True, filter=True), DT("date", req=True), M("amount", req=True),
+    R("account_id", "Client", "accounts", req=True, child=True, filter=True), DT("date", req=True), M("amount", "Amount received", req=True, pos=True),
     S("mode", "Mode", "pay_modes", default="neft"), T("reference", "UTR / cheque no."), R("bank_account_id", "Received into", "bank_accounts"),
     M("tds", "TDS deducted by client"),
-    L("allocations", "Against invoices", [R("invoice_id", "Invoice", "invoices"), M("amount")]), TA("notes"), FILE("proof", "Payment proof"),
+    L("allocations", "Against invoices", [R("invoice_id", "Invoice", "invoices"), M("amount")], help="Leave empty to clear the oldest invoices first"), TA("notes"), FILE("proof", "Payment proof"),
+    M("applied", "Matched to invoices", ro=True), M("unapplied", "Advance (not matched yet)", ro=True),
 ], icon="badge-indian-rupee", number={"doc": "RCT"}, title="code", branch=True,
     status={"field": "status", "states": st(("pending", "Waiting for confirmation", "amber"), ("confirmed", "Confirmed", "green"), ("rejected", "Not received", "red"))},
-    actions={"confirm": {"label": "Confirm received", "from": ["pending"], "to": "confirmed", "perm": "w"},
-             "reject": {"label": "Not received", "from": ["pending"], "to": "rejected", "perm": "w", "reason": True}},
+    actions={"confirm": {"label": "Confirm received", "from": ["pending"], "to": "confirmed", "perm": "w", "ask": ["bank_account_id"]},
+             "reject": {"label": "Not received", "from": ["pending"], "to": "rejected", "perm": "w", "reason": True},
+             "match": {"label": "Use the advance", "from": ["confirmed"], "to": "confirmed", "perm": "w", "if": "unapplied > 0",
+                       "confirm": "Clears this client's oldest open invoices with the part of this receipt that isn't matched yet."}},
     list=["code", "account_id", "date", "amount", "mode", "reference", "status"], portal={"client": "account_id"}, locked=["confirmed"])
 
 entity("vendor_payments", "finance", "Vendor payment", "Vendor payments", [
     R("vendor_id", "Vendor", "vendors", req=True, child=True), R("vendor_bill_id", "Vendor bill", "vendor_bills", child=True),
-    R("sc_bill_id", "Subcontractor bill", "sc_bills", child=True), DT("date", req=True), M("amount", req=True), M("tds"),
+    R("sc_bill_id", "Subcontractor bill", "sc_bills", child=True), DT("date", req=True), M("amount", "Amount paid", req=True, pos=True),
+    M("tds", "TDS deducted now", help="Only if the bill itself has no TDS"),
     S("mode", "Mode", "pay_modes", default="neft"), T("reference", "UTR / cheque no."), R("bank_account_id", "Paid from", "bank_accounts"), TA("notes"),
 ], icon="banknote", number={"doc": "PAY"}, title="code", branch=True,
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("pending_approval", "Waiting for approval", "amber"), ("approved", "Approved", "teal"),
             ("rejected", "Rejected", "red"), ("paid", "Paid", "green"))},
-    approval={"amount": "amount"}, actions={"pay": {"label": "Mark paid", "from": ["approved"], "to": "paid", "perm": "w", "need": ["reference"]}},
+    approval={"amount": "amount"}, actions={"pay": {"label": "Mark paid", "from": ["approved"], "to": "paid", "perm": "w", "need": ["reference"], "ask": ["bank_account_id"]}},
     list=["code", "vendor_id", "date", "amount", "mode", "status"], portal={"vendor": "vendor_id", "subcontractor": "vendor_id"}, locked=["paid"])
 
 entity("expenses", "finance", "Expense", "Expenses", [
     DT("date", req=True), S("category", "Category", "expense_cats", req=True, filter=True), PROJECT(), R("vehicle_id", "Vehicle", "vehicles"),
-    R("employee_id", "Spent by", "users"), M("amount", req=True), M("gst"), TA("description", req=True), FILE("bill", "Bill photo"),
+    R("employee_id", "Spent by", "users"), M("amount", "Amount (with GST)", req=True, pos=True), M("gst", "GST in it"), TA("description", req=True), FILE("bill", "Bill photo"),
     R("paid_from", "Paid from", "bank_accounts"),
 ], icon="wallet", number={"prefix": "EXP", "kind": "year"}, title="description", project=True, branch=True,
     status={"field": "status", "states": st(("draft", "Draft", "gray"), ("pending_approval", "Waiting for approval", "amber"), ("approved", "Approved", "teal"),
             ("rejected", "Rejected", "red"), ("reimbursed", "Paid / reimbursed", "green"))},
-    approval={"amount": "amount"}, actions={"reimburse": {"label": "Mark paid", "from": ["approved"], "to": "reimbursed", "perm": "w"}},
+    approval={"amount": "amount"}, actions={"reimburse": {"label": "Mark paid", "from": ["approved"], "to": "reimbursed", "perm": "w", "ask": ["paid_from"]}},
     list=["code", "date", "category", "project_id", "employee_id", "amount", "status"])
 
 entity("bank_accounts", "finance", "Cash / bank account", "Cash & bank accounts", [
     T("name", req=True), S("kind", "Kind", [{"value": v, "label": l} for v, l in (("bank", "Bank account"), ("cash", "Cash"), ("upi", "UPI"), ("petty_cash", "Site petty cash"))], default="bank"),
-    T("bank"), T("account_last4", "Account no. (last 4)"), T("ifsc", "IFSC"), T("upi_id", "UPI ID"), M("opening_balance", "Opening balance"),
+    T("bank"), T("account_last4", "Account no. (last 4)"), T("ifsc", "IFSC", fmt="ifsc"), T("upi_id", "UPI ID"), M("opening_balance", "Opening balance"),
     DT("opening_date"), PROJECT(), R("custodian_id", "Custodian", "users"), M("balance", ro=True), B("active", default=True),
 ], icon="landmark", branch=True, list=["name", "kind", "bank", "account_last4", "balance", "active"])
 
 entity("transfers", "finance", "Transfer", "Transfers", [
-    R("from_account", "From", "bank_accounts", req=True), R("to_account", "To", "bank_accounts", req=True), M("amount", req=True), DT("date", req=True), T("reference"),
+    R("from_account", "From", "bank_accounts", req=True), R("to_account", "To", "bank_accounts", req=True), M("amount", req=True, pos=True), DT("date", req=True), T("reference"),
 ], icon="arrow-right-left", number={"prefix": "TRF", "kind": "year"}, title="code", list=["code", "date", "from_account", "to_account", "amount"])
 
 entity("credit_notes", "finance", "Credit note", "Credit notes", [
-    R("invoice_id", "Invoice", "invoices", req=True, child=True), R("account_id", "Client", "accounts"), DT("date", req=True), M("amount", req=True),
-    M("gst", "GST portion"), TA("reason", req=True),
-], icon="undo-2", number={"doc": "CN"}, title="code", list=["code", "invoice_id", "date", "amount"])
+    R("invoice_id", "Invoice", "invoices", req=True, child=True), R("account_id", "Client", "accounts", ro=True), DT("date", req=True), M("amount", "Amount (with GST)", req=True, pos=True),
+    M("gst", "GST in it", help="Left blank, it is worked out from the invoice"), TA("reason", req=True),
+], icon="undo-2", number={"doc": "CN", "gst": True}, title="code", list=["code", "invoice_id", "account_id", "date", "amount"], locked_after_save=True)
 
 # =========================================================================== HR & payroll
 entity("employees", "hr", "Employee", "Employees", [
     T("name", req=True, search=True), R("user_id", "Login", "users"), T("designation"), S("department", "Department", "departments", filter=True),
-    PH(), EM(), DT("joined_on"), S("employment", "Employment", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in ("permanent", "probation", "contract", "trainee")], default="permanent"),
+    PH(), EM(), DT("joined_on"), DT("left_on", "Left on"), S("employment", "Employment", [{"value": v, "label": v.replace("_", " ").capitalize()} for v in ("permanent", "probation", "contract", "trainee")], default="permanent"),
     R("reports_to", "Reports to", "employees"), T("shift", default="General 9:30–18:30"), R("work_site", "Usual work site (project)", "projects"),
-    M("monthly_ctc", "Monthly CTC", hide="salary"), M("basic", "Basic + DA", hide="salary"), M("hra", "HRA", hide="salary"), M("allowances", "Other allowances", hide="salary"),
-    B("pf", "PF applicable"), B("esi", "ESI applicable"), B("pt", "Professional tax"),
-    T("bank_account", "Salary account no.", hide="salary"), T("ifsc", "IFSC", hide="salary"),
+    M("monthly_ctc", "Monthly salary (gross)", hide="salary"), M("basic", "Basic + DA", hide="salary", help="Left blank, half of the salary is taken for PF"),
+    M("hra", "HRA", hide="salary"), M("allowances", "Other allowances", hide="salary"),
+    B("pf", "PF applicable"), B("esi", "ESI applicable"), B("disabled", "Person with disability (ESI limit ₹25,000)", hide="salary"), B("pt", "Professional tax"),
+    M("monthly_tds", "Income tax (TDS) per month", hide="salary"),
+    T("bank_account", "Salary account no.", hide="salary"), T("ifsc", "IFSC", hide="salary", fmt="ifsc"),
     MS("skills", "Skills", [{"value": v, "label": v.upper() if len(v) <= 3 else v.replace("_", " ").capitalize()} for v in ("lt", "ht", "substation", "testing", "autocad", "estimation", "liaison", "solar", "plc", "safety")]),
     T("licence_no", "Licence (wireman / supervisor)"), DT("licence_valid_until"), FILES("documents"),
-], icon="id-card", number={"prefix": "EMP", "kind": "plain"}, branch=True,
+], icon="id-card", number={"prefix": "EMP", "kind": "plain"}, branch=True, order=[("joined_on", "left_on")],
     status={"field": "status", "states": st(("active", "Active", "green"), ("notice", "On notice", "amber"), ("left", "Left", "gray"))},
     list=["code", "name", "designation", "department", "phone", "joined_on", "status"])
 
@@ -964,22 +986,26 @@ entity("leaves", "hr", "Leave", "Leave", [
     R("employee_id", "Employee", "employees", req=True, child=True), S("ltype", "Type", [{"value": v, "label": l} for v, l in (("casual", "Casual"), ("sick", "Sick"),
       ("earned", "Earned"), ("comp_off", "Comp-off"), ("unpaid", "Unpaid"))], default="casual"),
     DT("from_date", req=True), DT("to_date", req=True), N("days", calc="days(to_date, from_date) + 1", ro=True), TA("reason"),
-], icon="calendar-x", title="employee_id", status={"field": "status", "states": DRAFT_APPROVAL}, approval={"amount": None},
+], icon="calendar-x", title="employee_id", status={"field": "status", "states": DRAFT_APPROVAL}, approval={"amount": None}, order=[("from_date", "to_date")],
     list=["employee_id", "ltype", "from_date", "to_date", "days", "status"])
 
 entity("payroll_runs", "hr", "Payroll", "Payroll", [
     T("month", "Month (YYYY-MM)", req=True),
-    L("lines", "Payslips", [R("employee_id", "Employee", "employees"), N("days_paid", "Days paid"), M("gross", hide="salary"), M("pf", "PF", hide="salary"),
+    L("lines", "Payslips", [R("employee_id", "Employee", "employees"), N("days_paid", "Days paid"), N("attendance_days", "Days present", ro=True), M("gross", hide="salary"), M("pf", "PF", hide="salary"),
       M("esi", "ESI", hide="salary"), M("pt", "PT", hide="salary"), M("tds", "TDS", hide="salary"), M("advance", "Advance recovery", hide="salary"),
+      M("employer", "Our PF & ESI", hide="salary"),
       M("net", calc="round(gross - pf - esi - pt - tds - advance, 2)", ro=True, hide="salary")], hide="salary"),
-    M("gross_total", calc="round(sum(lines.gross), 2)", ro=True, hide="salary"), M("net_total", calc="round(sum(lines.net), 2)", ro=True, hide="salary"),
+    M("gross_total", calc="round(sum(lines.gross), 2)", ro=True, hide="salary"), M("employer_total", "Our PF & ESI", calc="round(sum(lines.employer), 2)", ro=True, hide="salary"),
+    M("net_total", "Net to pay", calc="round(sum(lines.net), 2)", ro=True, hide="salary"),
+    R("paid_from", "Paid from", "bank_accounts"), DT("paid_on", "Paid on", ro=True),
 ], icon="hand-coins", title="month", branch=True, status={"field": "status", "states": DRAFT_APPROVAL + st(("paid", "Paid", "green"))},
-    approval={"amount": "net_total"}, actions={"pay": {"label": "Mark paid", "from": ["approved"], "to": "paid", "perm": "w"}},
+    approval={"amount": "net_total"}, actions={"pay": {"label": "Mark paid", "from": ["approved"], "to": "paid", "perm": "w", "ask": ["paid_from"]}},
     list=["month", "gross_total", "net_total", "status"])
 
 entity("advances", "hr", "Salary advance", "Salary advances", [
-    R("employee_id", "Employee", "employees", req=True), DT("date", req=True), M("amount", req=True, hide="salary"), TA("reason"),
-    M("monthly_recovery", "Recover per month", hide="salary"), M("recovered", ro=True, hide="salary"),
+    R("employee_id", "Employee", "employees", req=True, child=True), DT("date", req=True), M("amount", req=True, pos=True, hide="salary"), TA("reason"),
+    M("monthly_recovery", "Recover per month", hide="salary", help="Left blank, the whole amount comes off the next salary"), M("recovered", ro=True, hide="salary"),
+    R("paid_from", "Paid from", "bank_accounts"),
 ], icon="piggy-bank", title="employee_id", status={"field": "status", "states": DRAFT_APPROVAL + st(("closed", "Recovered", "gray"))}, approval={"amount": "amount"},
     list=["employee_id", "date", "amount", "recovered", "status"])
 
@@ -1004,7 +1030,7 @@ entity("compliance_items", "compliance", "Compliance item", "Compliance register
       ("vehicle", "Vehicle"), ("iso", "ISO / audit"), ("other", "Other"))]),
     T("authority"), T("number", "Number / policy no."), DT("valid_from"), DT("valid_until", req=True), N("remind_days", "Remind before", "days", default=30),
     R("owner_id", "Responsible", "users"), FILE("file"), TA("notes"),
-], icon="scale", list=["name", "category", "number", "valid_until", "owner_id"])
+], icon="scale", order=[("valid_from", "valid_until")], list=["name", "category", "number", "valid_until", "owner_id"])
 
 entity("templates", "documents", "Template", "Templates", [
     T("name", req=True), S("kind", "Kind", [{"value": v, "label": l} for v, l in (("terms", "Proposal terms"), ("letter", "Letter"), ("checklist", "Checklist"), ("test_format", "Test format"))]),
@@ -1121,7 +1147,11 @@ def meta_for(role, hidden_tags, perms):
     out = {}
     for key, e in E.items():
         p = perms.get(e["module"], "")
-        if "r" not in p and "w" not in p:
+        if "r" not in p:  # may add but not read this module: only the record types this role needs there, and its own copies
+            if "w" not in p or key not in WRITE_ONLY.get(role, {}).get(e["module"], ()):
+                continue
+            p = "rw"
+        elif key not in LIMITED.get(role, {}).get(e["module"], (key,)):
             continue
         d = dict(e)
         d["fields"] = [_strip(f, hidden_tags) for f in e["fields"] if f.get("hide") not in hidden_tags]

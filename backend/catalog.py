@@ -62,7 +62,10 @@ ITEM_GROUPS = o(("cable", "Cables"), ("panel", "Panels"), ("transformer", "Trans
                 ("dg_ups", "DG & UPS"), ("apfc", "APFC & capacitors"), ("civil", "Civil works"), ("labour", "Labour"),
                 ("tp", "Tools & plant"), ("other", "Other"))
 UNITS = o("nos", "m", "km", "set", "lot", "kg", "sqm", "cum", "ls", "day", "hour", "trip", "pair", "box", "roll", "litre", "kVA", "kW", "job")
-GST_RATES = o(("0", "0%"), ("5", "5%"), ("12", "12%"), ("18", "18%"), ("28", "28%"))
+# 12% and 28% ended on 21 Sep 2025 and stay only for older documents. 8.9% is a solar plant supplied and installed under one
+# contract: 70% of the value at 5% and 30% at 18%.
+GST_RATES = o(("18", "18%"), ("5", "5%"), ("8.9", "8.9% (solar plant with installation, 70:30)"), ("0", "0%"), ("40", "40%"),
+              ("12", "12% (before 22 Sep 2025)"), ("28", "28% (before 22 Sep 2025)"))
 TENDER_PORTALS = o(("gem", "GeM"), ("tntenders", "Tamil Nadu tenders portal"), ("cppp", "CPPP"),
                    ("private", "Private / client"), ("other", "Other"))
 PROJECT_STATUS = o("planned", "mobilising", "in_progress", "on_hold", "testing", "handed_over", "closed", "cancelled")
@@ -96,8 +99,9 @@ DEPARTMENTS = o(("f1", "BD & Estimation"), ("f2", "Engineering, Design & T&C"), 
 TRADES = o("electrician", "wireman", "helper", "lineman", ("cable_jointer", "Cable jointer"), "welder", "rigger",
            "supervisor", "fabricator", "driver", "civil_mason")
 PAY_MODES = o(("upi", "UPI"), ("neft", "NEFT / RTGS"), ("cheque", "Cheque"), ("cash", "Cash"), ("card", "Card"))
-EXPENSE_CATS = o("fuel", "travel", "food", ("site_petty", "Site petty"), "tools", "repairs", "rent", "utilities",
-                 ("liaison_fees", "Liaison fees"), "printing", "communication", "other")
+EXPENSE_CATS = o("fuel", "travel", "food", ("site_petty", "Site petty"), ("wages", "Site wages"), ("hire", "Crane & equipment hire"), "tools",
+                 "repairs", "rent", "utilities", ("liaison_fees", "Liaison fees"), "printing", "communication", ("bank_charges", "Bank charges"),
+                 ("tax_payment", "GST / TDS / PF paid (not a cost)"), "other")
 PRODUCT_CATS = o(("panels", "Panels"), ("transformers", "Transformers"), ("cables", "Cables"),
                  ("switchgear", "Switchgear"), ("lighting", "Lighting"), ("earthing", "Earthing & LPS"),
                  ("ev_chargers", "EV chargers"), ("solar", "Solar"), ("apfc", "APFC & power quality"), ("dg_ups", "DG & UPS"))

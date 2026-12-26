@@ -133,6 +133,17 @@ OWN_SCOPE = {
     "employee": {"tasks": "assigned_to"},
 }
 
+# A role with "w" but not "r" on a module may only add these records there, and sees its own (or its projects') copies.
+WRITE_ONLY = {
+    "site_engineer": {"procurement": ("purchase_requests",)},
+    "technician": {"testing": ("test_reports",)},
+}
+
+# A role that reads only these record types of a module. Purchase follows vendors' bills and payments, not the bank balance or profit.
+LIMITED = {
+    "purchase": {"finance": ("vendor_bills", "vendor_payments")},
+}
+
 # Who may approve what, and up to which amount (default rules; editable in Settings -> Approval limits).
 DEFAULT_APPROVAL_RULES = [
     {"doc": "purchase_orders", "up_to": 100000, "roles": ["branch_manager", "director"]},

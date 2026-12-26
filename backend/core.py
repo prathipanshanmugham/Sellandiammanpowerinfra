@@ -23,7 +23,7 @@ from argon2.exceptions import VerifyMismatchError, InvalidHashError  # noqa: E40
 from fastapi import Request, HTTPException, Depends, UploadFile  # noqa: E402
 from pymongo import ReturnDocument  # noqa: E402
 
-from roles import ROLES, PERMS, PORTAL_ROLES, ALL_BRANCH_ROLES, HIDDEN_FIELD_TAGS, PROJECT_SCOPED_ROLES, OWN_SCOPE  # noqa: E402
+from roles import ROLES, PERMS, PORTAL_ROLES, ALL_BRANCH_ROLES, HIDDEN_FIELD_TAGS, PROJECT_SCOPED_ROLES, OWN_SCOPE, LIMITED  # noqa: E402
 
 logger = logging.getLogger("spi")
 MONGO_URL = os.environ.get("MONGO_URL", "mongomock://local")
@@ -47,7 +47,7 @@ SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR") or (ROOT / "uploads"))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 IST = timezone(timedelta(hours=5, minutes=30))
-APP_VERSION = "2026.10.1"
+APP_VERSION = "2026.12.1"
 
 _ph = PasswordHasher(time_cost=int(os.environ.get("ARGON2_TIME", "3")), memory_cost=int(os.environ.get("ARGON2_MEMORY", "65536")))
 
@@ -78,6 +78,44 @@ def fy_of(d: date) -> str:
     """Indian financial year label for a date, e.g. 2026-10-24 -> '26-27'."""
     start = d.year if d.month >= 4 else d.year - 1
     return f"{start % 100:02d}-{(start + 1) % 100:02d}"
+
+
+# created_at and the other times the server writes are UTC text; people think in Indian days. These two turn an Indian
+# day into UTC bounds, so work done between midnight and 5:30 am lands on the right day.
+SERVER_TIMES = {"created_at", "updated_at", "first_response_at", "response_due_at", "resolved_at", "sent_at", "accepted_at", "completed_at",
+                "issued_at", "posted_at", "won_at", "lost_at", "respond_by", "restore_by", "closed_at", "consent_at", "done_at", "approved_at", "paid_at", "at"}
+
+
+def ist_day_utc(d, end=False):
+    x = date.fromisoformat(str(d)[:10]) + timedelta(days=1 if end else 0)
+    return datetime(x.year, x.month, x.day, tzinfo=IST).astimezone(timezone.utc).isoformat()
+
+
+def ist_range(frm=None, to=None):
+    q = {}
+    if frm:
+        q["$gte"] = ist_day_utc(frm)
+    if to:
+        q["$lt"] = ist_day_utc(to, end=True)
+    return q
+
+
+def ist(iso):
+    """A stored time as an Indian clock time (naive input is already Indian)."""
+    if not iso:
+        return None
+    t = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    return t.replace(tzinfo=IST) if t.tzinfo is None else t.astimezone(IST)
+
+
+def ist_text(iso, fmt="%d %b, %I:%M %p"):
+    t = ist(iso)
+    return t.strftime(fmt).lstrip("0") if t else ""
+
+
+def ist_day(iso):
+    t = ist(iso)
+    return t.date().isoformat() if t else None
 
 
 def pick(data: dict, allowed):
@@ -182,7 +220,7 @@ def clear_settings_cache():
 
 # ------------------------------------------------------------------ users and sign-in
 REQ_BRANCH: ContextVar = ContextVar("req_branch", default=None)
-PROFILE_FIELDS = ("designation", "department", "reports_to", "whatsapp", "employee_id", "joined_on")
+PROFILE_FIELDS = ("designation", "department", "reports_to", "whatsapp", "employee_id", "joined_on", "notify_prefs", "delegate_to", "delegate_until", "learn")
 
 
 def mfa_required_for(user, settings) -> bool:
@@ -342,9 +380,10 @@ def can(user, module, action):
     return bool(user) and action in PERMS.get(user["role"], {}).get(module, "")
 
 
-def require(module, action):
+def require(module, action, partial=False):
+    """partial=True: also open to a role that reads only some record types of the module (roles.LIMITED)."""
     async def dep(request: Request, user=Depends(current_user)):
-        if not can(user, module, action):
+        if not can(user, module, action) or (not partial and module in LIMITED.get(user["role"], {})):
             await audit(user, "permission_denied", module, None, {"action": action, "path": request.url.path})
             raise HTTPException(403, "You do not have permission for this")
         return user
@@ -424,6 +463,18 @@ async def doc_number(doc_code, branch_id=None, on=None, width=4):
     fy = fy_of(on or today_ist())
     seq = await next_seq(f"{doc_code}:{br}:{fy}")
     return fmt.format(co=co, br=br, doc=doc_code, fy=fy, seq=f"{seq:0{width}d}")
+
+
+async def gst_number(doc_code, branch_id=None, on=None):
+    """Tax invoice and credit note numbers: at most 16 characters (CGST Rule 46), one series per branch and financial year,
+    e.g. PDR/26-27/0001 and PDRCN/26-27/0001 (invoice format editable in Settings)."""
+    from statutory import gst_doc_number
+    s = await get_settings()
+    br = await branch_code(branch_id)
+    fy = fy_of(on or today_ist())
+    seq = await next_seq(f"{doc_code}:{br}:{fy}")
+    fmt = "{br}CN/{fy}/{seq}" if doc_code == "CN" else (s.get("invoice_number_format") or "{br}/{fy}/{seq}")
+    return gst_doc_number(fmt, br, fy, seq)
 
 
 async def simple_code(name, prefix, width=4, yearly=True):

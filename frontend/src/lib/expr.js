@@ -77,11 +77,13 @@ const compile = (src) => { if (!cache.has(src)) cache.set(src, parse(src)); retu
 const num = (x) => (typeof x === "boolean" ? (x ? 1 : 0) : typeof x === "number" ? x : typeof x === "string" ? (x.trim() && !Number.isNaN(Number(x)) ? Number(x) : 0) : 0);
 const truthy = (x) => (typeof x === "string" ? x !== "" : Array.isArray(x) ? x.length > 0 : Boolean(x));
 
+// moves the decimal point without a multiplication, so 1.005 becomes exactly 100.5
+const shift = (v, by) => { const [m, e = "0"] = String(v).split("e"); return Number(`${m}e${Number(e) + by}`); };
+
 export function roundHalfUp(x, n = 0) {
-  const v = num(x);
-  const s = v < 0 ? -1 : 1;
-  const r = Number(`${Math.round(Number(`${Math.abs(v)}e${n}`))}e-${n}`);
-  return s * r;
+  // 3.35 × 1.5 is 5.0249999999999995 in binary; fourteen significant digits bring it back to 5.025 before rounding
+  const v = Number(num(x).toPrecision(14));
+  return (v < 0 ? -1 : 1) * shift(Math.round(shift(Math.abs(v), n)), -n) || 0;
 }
 
 function resolve(ctx, path) {

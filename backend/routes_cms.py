@@ -3,6 +3,7 @@ plus company settings: approval limits, numbering, calculator constants, SLA tar
 import copy
 from fastapi import APIRouter, Depends, HTTPException
 
+import statutory as ST
 from calc import engine as CALC
 from core import db, require, staff_user, now_iso, new_id, audit, get_settings, clear_settings_cache, today_ist
 from roles import DEFAULT_APPROVAL_RULES, ROLES
@@ -77,7 +78,7 @@ async def cms_preview(user=Depends(require("cms", "r"))):
 
 
 # ------------------------------------------------------------------ company settings
-SETTINGS_KEYS = ("company_code", "number_format", "fy_start_month", "mfa_required_roles", "email_notifications", "first_response_minutes", "working_hours",
+SETTINGS_KEYS = ("company_code", "number_format", "invoice_number_format", "late_after_min", "mfa_required_roles", "email_notifications", "first_response_minutes", "working_hours",
                  "geofence_m", "sla", "upi_id", "bank_details", "payroll_statutory", "tally_company", "turnstile_site_key", "ga4_id", "first_response_text",
                  "approval_rules")
 
@@ -87,10 +88,39 @@ async def get_company_settings(user=Depends(require("settings", "r"))):
     s = await get_settings()
     out = {k: s.get(k) for k in SETTINGS_KEYS}
     out["approval_rules"] = s.get("approval_rules") or DEFAULT_APPROVAL_RULES
+    out["payroll_defaults"] = {"pf_ceiling": ST.pf_ceiling_on(today_ist()), "pt_slabs": ST.PT_SLABS}
     out["integrations"] = {"email": bool(os.environ.get("SMTP_HOST")), "whatsapp": bool(os.environ.get("WHATSAPP_TOKEN")),
                            "turnstile": bool(os.environ.get("TURNSTILE_SECRET")), "lead_webhooks": bool(os.environ.get("LEAD_WEBHOOK_KEY")),
                            "vault": bool(os.environ.get("VAULT_KEY")), "ga4": bool(os.environ.get("GA4_ID") or s.get("ga4_id"))}
     out["roles"] = [{"value": k, "label": v} for k, v in ROLES.items()]
+    return out
+
+
+def check_number_format(fmt, tax=False):
+    if "{seq}" not in fmt:
+        raise HTTPException(422, "The number format must contain {seq}")
+    try:
+        code = fmt.format(co="SPI", br="PDR", doc="" if tax else "INV", fy="26-27", seq="0001")
+    except (KeyError, IndexError, ValueError):
+        raise HTTPException(422, "Use only {co}, {br}, {doc}, {fy} and {seq} in the number format")
+    if tax and (len(code) > 16 or not ST.GST_NUMBER_RE.match(code.upper())):
+        raise HTTPException(422, f"A tax invoice number may have at most 16 letters, digits, / or - (GST rule 46). This one would be {code}, {len(code)} long.")
+
+
+def clean_payroll(p):
+    """Which deductions are on, and the amounts an owner may set himself (blank = the rule in force)."""
+    out = {k: bool(p.get(k)) for k in ("pf", "esi", "pt", "tds")}
+    if p.get("pf_ceiling") not in (None, ""):
+        out["pf_ceiling"] = max(float(p["pf_ceiling"]), 0)
+    if p.get("pt_slabs"):
+        try:
+            rows = [[None if a in (None, "") else float(a), float(b or 0)] for a, b in p["pt_slabs"]]
+        except (TypeError, ValueError):
+            raise HTTPException(422, "Professional tax: enter an income limit and an amount in each row")
+        rows.sort(key=lambda r: (r[0] is None, r[0] or 0))
+        if rows[-1][0] is not None:
+            raise HTTPException(422, "Professional tax: leave the income limit of the last row blank (it covers everything above)")
+        out["pt_slabs"] = rows
     return out
 
 
@@ -105,8 +135,11 @@ async def put_company_settings(body: dict, user=Depends(require("settings", "w")
             rules.append({"doc": str(r["doc"]), "up_to": float(r["up_to"]) if r.get("up_to") not in (None, "") else None,
                           "roles": [x for x in r["roles"] if x in ROLES], "when": (r.get("when") or None)})
         upd["approval_rules"] = rules
-    if "number_format" in upd and "{seq}" not in (upd["number_format"] or ""):
-        raise HTTPException(422, "The number format must contain {seq}")
+    for k in ("number_format", "invoice_number_format"):
+        if upd.get(k):
+            check_number_format(upd[k], tax=k == "invoice_number_format")
+    if "payroll_statutory" in upd:
+        upd["payroll_statutory"] = clean_payroll(upd["payroll_statutory"] or {})
     await db.settings.update_one({"id": "company"}, {"$set": upd}, upsert=True)
     clear_settings_cache()
     await audit(user, "settings_updated", "settings", "company", {"keys": list(upd)})

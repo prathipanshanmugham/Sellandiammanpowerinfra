@@ -1,7 +1,7 @@
 {
-  "_about": "Default values for the calculators. Admins can override any of these in Settings -> Calculator constants (versioned, with an effective date). Tariff values follow TNERC Tariff Order No. 6 of 2025 (effective 1 July 2025) as published; verify against the current TNERC order before relying on them.",
-  "rates_as_of": "2025-07-01",
-  "tariff_order": "TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify",
+  "_about": "Default values for the calculators. Admins can override any of these in Settings -> Calculator constants (versioned, with an effective date). Tariff values are those of TNERC Tariff Order No. 6 of 2025. TNERC Suo motu Order No. 7 of 2026 (7 December 2026) keeps the same rates for 2026-27, from 1 July 2026. Check the current TNERC order before relying on them.",
+  "rates_as_of": "2026-07-01",
+  "tariff_order": "TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025)",
   "lt_max_kw": 150,
   "lt_ct_min_kw": 50,
   "tariffs": {

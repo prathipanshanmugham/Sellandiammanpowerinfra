@@ -6,7 +6,8 @@ Rules applied to every record type:
   * hidden fields (cost, salary, bank) removed from what a role reads and ignored in what it writes
   * values checked by type; formulas (expr.py) computed on lines and totals; money rounded to paise
   * numbering per company, branch and financial year; history of every change in the activity log
-  * approvals: submit -> approval rules (Settings) -> approve / reject in the Approvals inbox; nobody approves their own
+  * approvals: submit -> approval rules (Settings) -> approve / reject in the Approvals inbox; nobody approves their own;
+    changing the amount, lines or dates of something approved sends it back for approval
 """
 import re
 import json
@@ -16,12 +17,14 @@ from fastapi import HTTPException
 import registry as REG
 from catalog import OPTIONS
 from expr import evaluate
-from core import (db, now_iso, new_id, today_ist, money, normalize_phone, normalize_email, audit, can, branch_filter,
-                  in_branch, home_branch, my_project_ids, project_scoped, own_field, doc_number, simple_code, notify,
-                  notify_roles, get_settings, allowed_branches)
-from roles import HIDDEN_FIELD_TAGS, PORTAL_ROLES, DEFAULT_APPROVAL_RULES
+from core import (db, now, now_iso, new_id, today_ist, money, normalize_phone, normalize_email, audit, branch_filter,
+                  in_branch, home_branch, my_project_ids, project_scoped, own_field, doc_number, gst_number, simple_code, notify,
+                  notify_roles, get_settings, allowed_branches, SERVER_TIMES, ist_range, REQ_BRANCH)
+from roles import HIDDEN_FIELD_TAGS, PORTAL_ROLES, DEFAULT_APPROVAL_RULES, WRITE_ONLY, LIMITED, PERMS
+from statutory import FORMATS
 
-HOOKS = {}  # entity -> {"before": fn, "after": fn, "action": fn} (filled by hooks.py)
+HOOKS = {}  # entity -> {"before": fn, "after": fn, "action": fn, "approved": fn, "deleted": fn} (filled by hooks.py)
+MAX_ROWS = 20000  # exports and reports; the screen itself asks for at most 500
 SYSTEM = {"id", "code", "branch_id", "created_at", "created_by", "updated_at", "updated_by", "deleted", "deleted_reason",
           "deleted_at", "deleted_by", "status", "approval_id", "_refs", "sort_key", "source_entity"}
 MAX_TEXT = {"text": 500, "textarea": 20000, "markdown": 60000}
@@ -36,6 +39,22 @@ def ent(key):
 
 def status_field(e):
     return (e.get("status") or {}).get("field")
+
+
+def may(user, e, action):
+    """core.can for one record type. A role that may add but not read a module (roles.WRITE_ONLY) reaches only the record types it
+    needs there, and may open its own."""
+    p = PERMS.get(user["role"], {}).get(e["module"], "") if user else ""
+    if "w" in p and "r" not in p:
+        return action in ("r", "w") and e["key"] in WRITE_ONLY.get(user["role"], {}).get(e["module"], ())
+    if user and e["key"] not in LIMITED.get(user["role"], {}).get(e["module"], (e["key"],)):
+        return False
+    return action in p
+
+
+def write_only(user, e):
+    p = PERMS.get(user["role"], {}).get(e["module"], "") if user else ""
+    return "w" in p and "r" not in p
 
 
 def hidden_tags(user):
@@ -57,16 +76,28 @@ async def scope_filter(e, user):
     key = e["key"]
     if role in PORTAL_ROLES:
         return await portal_filter(e, user, q)
+    if project_scoped(user) and (key == "projects" or e.get("project")):
+        # their own projects, whichever branch those belong to; the branch picked at the top still narrows the list
+        if key == "projects":
+            q["$or"] = [{"manager_id": user["id"]}, {"team_ids": user["id"]}]
+        else:
+            q["$or"] = [{"project_id": {"$in": await my_project_ids(user)}}, {"project_id": {"$in": [None, ""]}, "created_by": user["id"]}]
+        sel = REQ_BRANCH.get()
+        if e.get("branch") and sel and sel != "all":
+            q["branch_id"] = sel
+        return q
     if e.get("branch"):
         q.update(branch_filter(user))
+    elif e.get("project"):  # site and subcontract records follow their project's branch
+        bf = branch_filter(user)
+        if bf:
+            ids = [p["id"] for p in await db.projects.find(bf, {"_id": 0, "id": 1}).to_list(20000)]
+            q["project_id"] = {"$in": ids + ([None] if isinstance(bf["branch_id"], dict) else [])}
     of = own_field(user, key)
     if of:
         q[of] = user["id"]
-    if project_scoped(user):
-        if key == "projects":
-            q["$or"] = [{"manager_id": user["id"]}, {"team_ids": user["id"]}]
-        elif any(f["k"] == "project_id" for f in e["fields"]) and e.get("project"):
-            q["project_id"] = {"$in": await my_project_ids(user)}
+    if write_only(user, e) and not e.get("project"):
+        q["$or"] = [{"created_by": user["id"]}, {"tested_by": user["id"]}]
     return q
 
 
@@ -135,11 +166,14 @@ async def portal_filter(e, user, q):
 
 
 async def check_write_scope(e, user, doc):
+    if project_scoped(user) and (e.get("project") or e["key"] == "projects"):
+        pid = doc.get("project_id") if e.get("project") else doc.get("id")
+        if pid and (e.get("project") or doc.get("created_at")) and pid not in await my_project_ids(user):
+            raise HTTPException(403, "You can only work on your own projects")
+        if pid:
+            return
     if e.get("branch") and doc.get("branch_id") and not in_branch(user, doc.get("branch_id")):
         raise HTTPException(403, "You can only work with records of your own branch")
-    if project_scoped(user) and e.get("project") and doc.get("project_id"):
-        if doc["project_id"] not in await my_project_ids(user):
-            raise HTTPException(403, "You can only work on your own projects")
 
 
 # ------------------------------------------------------------------ reading
@@ -232,9 +266,9 @@ def _coerce_filter(f, v):
     return v
 
 
-async def list_records(key, user, params: dict):
+async def list_records(key, user, params: dict, cap=500):
     e = ent(key)
-    if user["role"] not in PORTAL_ROLES and not can(user, e["module"], "r"):
+    if user["role"] not in PORTAL_ROLES and not may(user, e, "r"):
         raise HTTPException(403, "You do not have permission to view this")
     scope_q = await scope_filter(e, user)
     fmap = {f["k"]: f for f in e["fields"]}
@@ -256,11 +290,14 @@ async def list_records(key, user, params: dict):
                 pq[fk] = _coerce_filter(f, v)
     if params.get("from") or params.get("to"):
         dk = params.get("date_field") or ("date" if "date" in fmap else "created_at")
-        rng = {}
-        if params.get("from"):
-            rng["$gte"] = params["from"]
-        if params.get("to"):
-            rng["$lte"] = params["to"] + ("T23:59:59" if dk.endswith("_at") or dk in ("created_at", "updated_at") else "")
+        if dk in SERVER_TIMES:
+            rng = ist_range(params.get("from"), params.get("to"))
+        else:
+            rng = {}
+            if params.get("from"):
+                rng["$gte"] = params["from"]
+            if params.get("to"):
+                rng["$lte"] = params["to"] + ("T23:59:59" if (fmap.get(dk) or {}).get("t") == "datetime" else "")
         pq[dk] = rng
     parts = [scope_q, pq]
     text = (params.get("q") or "").strip()
@@ -274,7 +311,7 @@ async def list_records(key, user, params: dict):
     direction = -1 if sort.startswith("-") else 1
     sk = sort.lstrip("-")
     page = max(1, int(params.get("page") or 1))
-    size = min(500, max(1, int(params.get("size") or 50)))
+    size = min(cap, max(1, int(params.get("size") or 50)))
     total = await db[key].count_documents(q)
     rows = await db[key].find(q, {"_id": 0}).sort([(sk, direction), ("created_at", -1)]).skip((page - 1) * size).limit(size).to_list(size)
     tags = hidden_tags(user)
@@ -284,7 +321,7 @@ async def list_records(key, user, params: dict):
 
 async def get_record(key, user, rid, raw=False):
     e = ent(key)
-    if user["role"] not in PORTAL_ROLES and not can(user, e["module"], "r"):
+    if user["role"] not in PORTAL_ROLES and not may(user, e, "r"):
         raise HTTPException(403, "You do not have permission to view this")
     q = await scope_filter(e, user)
     doc = await db[key].find_one({"$and": [q, {"id": rid}]}, {"_id": 0})
@@ -310,6 +347,10 @@ def _num(v, f):
         raise HTTPException(422, f"{f['l']}: enter a number")
     if n != n or abs(n) > 1e13:
         raise HTTPException(422, f"{f['l']}: number out of range")
+    if f.get("pos") and n <= 0:
+        raise HTTPException(422, f"{f['l']}: enter more than zero")
+    if f["t"] == "percent" and not 0 <= n <= 100:
+        raise HTTPException(422, f"{f['l']}: enter a percentage from 0 to 100")
     if f["t"] == "money":
         return money(n)
     return round(n, 6)
@@ -324,6 +365,11 @@ async def clean_value(f, v, tags, ctx_path=""):
         s = str(v).strip()
         if len(s) > MAX_TEXT[t]:
             raise HTTPException(422, f"{label}: too long")
+        if s and f.get("fmt"):
+            s = re.sub(r"\s", "", s).upper()
+            good, hint = FORMATS[f["fmt"]]
+            if not good(s):
+                raise HTTPException(422, f"{label}: {hint}")
         return s
     if t in ("number", "money", "percent"):
         return _num(v, f)
@@ -415,9 +461,7 @@ async def clean_value(f, v, tags, ctx_path=""):
             row = {}
             for sf in f["fields"]:
                 if sf.get("hide") in tags or sf.get("ro"):
-                    if sf["k"] in ln and sf.get("hide") not in tags and not sf.get("calc"):
-                        row[sf["k"]] = ln[sf["k"]]  # server-kept read-only values travel back unchanged
-                    continue
+                    continue  # worked out by the server, or kept from the saved record (carry_line_values)
                 if sf["k"] in ln:
                     row[sf["k"]] = await clean_value(sf, ln.get(sf["k"]), tags, f"{label} line {i + 1}")
             if ln.get("_id"):
@@ -427,7 +471,18 @@ async def clean_value(f, v, tags, ctx_path=""):
     return v
 
 
+def line_defaults(e, doc):
+    """A line sent without its GST rate or unit gets the usual one, the same as in the form (blank on purpose stays blank)."""
+    for f in e["fields"]:
+        if f["t"] == "lines" and isinstance(doc.get(f["k"]), list):
+            for x in f["fields"]:
+                if "default" in x:
+                    for ln in doc[f["k"]]:
+                        ln.setdefault(x["k"], x["default"])
+
+
 def apply_defaults(e, doc):
+    line_defaults(e, doc)
     for f in e["fields"]:
         if f["k"] not in doc and "default" in f:
             d = f["default"]
@@ -475,16 +530,23 @@ def check_required(e, doc):
                         missing.append(f"{f['l']} line {i + 1}: {sf['l']}")
     if missing:
         raise HTTPException(422, "Please fill in: " + ", ".join(missing[:6]))
+    for a, b in e.get("order") or []:
+        x, y = doc.get(a), doc.get(b)
+        if x and y and str(y)[:len(str(x))] < str(x)[:len(str(y))]:
+            raise HTTPException(422, f"{REG.field(e['key'], b)['l']} can't be before {REG.field(e['key'], a)['l'].lower()}")
 
 
 async def assign_number(e, doc):
     cfg = e.get("number")
     if not cfg or doc.get("code"):
         return
+    if cfg.get("at"):  # numbered later (a tax invoice gets its number when it is issued, so a deleted draft leaves no gap)
+        doc["code"] = await simple_code(f"{e['key']}_draft", "DRAFT", yearly=False)
+        return
     if cfg.get("doc"):
         d = doc.get("date") or doc.get("bill_date") or None
         on = date.fromisoformat(d[:10]) if isinstance(d, str) and DATE_RE.match(d[:10]) else today_ist()
-        doc["code"] = await doc_number(cfg["doc"], doc.get("branch_id"), on)
+        doc["code"] = await (gst_number if cfg.get("gst") else doc_number)(cfg["doc"], doc.get("branch_id"), on)
     else:
         doc["code"] = await simple_code(e["key"], cfg["prefix"], cfg.get("width", 4), yearly=cfg.get("kind") == "year")
 
@@ -527,7 +589,7 @@ async def create_record(key, user, data, *, system=False, source=None):
     e = ent(key)
     if e.get("readonly") and not system:
         raise HTTPException(403, "These records are made by the system")
-    if not system and not can(user, e["module"], "w"):
+    if not system and not may(user, e, "w"):
         raise HTTPException(403, "You do not have permission to add this")
     vals = await clean_input(e, data, user) if not system else {k: v for k, v in data.items()}
     status_in = vals.pop("__status", None)
@@ -539,10 +601,12 @@ async def create_record(key, user, data, *, system=False, source=None):
         if allowed_direct and status_in in [s["value"] for s in e["status"]["states"]]:
             doc[sf] = status_in
     if e.get("branch"):
-        doc["branch_id"] = data.get("branch_id") if data.get("branch_id") and in_branch(user, data.get("branch_id")) else (doc.get("branch_id") or home_branch(user))
-        if not doc.get("branch_id") and doc.get("project_id"):
+        # the branch chosen, or else the project's, or else the person's own
+        doc["branch_id"] = data["branch_id"] if data.get("branch_id") and in_branch(user, data["branch_id"]) else None
+        if not doc["branch_id"] and doc.get("project_id"):
             p = await db.projects.find_one({"id": doc["project_id"]}, {"_id": 0, "branch_id": 1})
             doc["branch_id"] = (p or {}).get("branch_id")
+        doc["branch_id"] = doc["branch_id"] or home_branch(user)
     if user and not system:
         await check_write_scope(e, user, doc)
     hook = HOOKS.get(key, {})
@@ -571,11 +635,29 @@ async def _fresh(key, rid, user):
     return out
 
 
+def carry_line_values(e, vals, old, tags):
+    """Values a person can't see or change on a line (cost, quantity received so far, days present) stay as they were saved.
+    Lines are matched by item, employee or text, so removing one in the middle doesn't move the others' values."""
+    for f in e["fields"]:
+        if f["t"] != "lines" or f["k"] not in vals:
+            continue
+        keep = [x["k"] for x in f["fields"] if (x.get("hide") in tags or x.get("ro")) and not x.get("calc")]
+        if not keep:
+            continue
+        name = lambda ln: ln.get("item_id") or ln.get("employee_id") or (ln.get("description") or "").strip().lower()  # noqa: E731
+        saved = [ln for ln in old.get(f["k"]) or [] if isinstance(ln, dict)]
+        for ln in vals[f["k"]] or []:
+            was = next((x for x in saved if name(x) == name(ln)), None)
+            if was:
+                saved.remove(was)
+                ln.update({k: was[k] for k in keep if k in was})
+
+
 async def update_record(key, user, rid, data, *, system=False):
     e = ent(key)
     if e.get("readonly") and not system:
         raise HTTPException(403, "These records are made by the system")
-    if not system and not can(user, e["module"], "w"):
+    if not system and not may(user, e, "w"):
         raise HTTPException(403, "You do not have permission to change this")
     old = await get_record(key, user, rid, raw=True) if not system else await db[key].find_one({"id": rid}, {"_id": 0})
     if not old:
@@ -585,7 +667,12 @@ async def update_record(key, user, rid, data, *, system=False):
         raise HTTPException(409, "This record is final and can't be edited")
     if not system and e.get("approval") and old.get(sf) == e["approval"]["pending"]:
         raise HTTPException(409, "This record is waiting for approval; it can be changed after a decision")
+    if not system and e.get("locked_after_save"):
+        raise HTTPException(409, "This can't be edited. Delete it and enter it again.")
     vals = await clean_input(e, data, user) if not system else dict(data)
+    if not system:
+        line_defaults(e, vals)
+        carry_line_values(e, vals, old, hidden_tags(user))
     status_in = vals.pop("__status", None)
     new = {**old, **vals}
     if sf and status_in and status_in != old.get(sf) and not system:
@@ -605,6 +692,9 @@ async def update_record(key, user, rid, data, *, system=False):
     compute(e, new)
     if not system:
         check_required(e, new)
+        reopened = reapproval(e, old, new)
+    else:
+        reopened = False
     changes = diff(old, new, e)
     new["updated_at"] = now_iso()
     new["updated_by"] = user["id"] if user else None
@@ -612,9 +702,41 @@ async def update_record(key, user, rid, data, *, system=False):
     await db[key].replace_one({"id": rid}, new)
     if changes:
         await audit(user, "update", key, rid, {"code": new.get("code"), "changes": changes})
+    if reopened:
+        await audit(user, "needs_new_approval", key, rid, {"code": new.get("code")})
     if hook.get("after"):
         await hook["after"](new, old, user, False)
     return await _fresh(key, rid, user)
+
+
+def _approved_part(e, doc):
+    """What an approver said yes to: the amount, the lines people typed, who it is for and the dates."""
+    amt = (e.get("approval") or {}).get("amount")
+    out = {}
+    for f in e["fields"]:
+        k = f["k"]
+        if k == amt:
+            out[k] = round(float(doc.get(k) or 0), 2)
+        elif f["t"] == "lines" and k == "lines":
+            typed = [x["k"] for x in f["fields"] if not x.get("ro") and not x.get("calc")]
+            out[k] = [{t: ln.get(t) for t in typed if ln.get(t) not in (None, "", False)} for ln in doc.get(k) or []]
+        elif k in ("vendor_id", "employee_id", "from_date", "to_date"):
+            out[k] = doc.get(k)
+    return out
+
+
+def reapproval(e, old, new):
+    """An approved document whose amount, lines, payee or dates change goes back to draft; once it is in use they can't change."""
+    ap = e.get("approval")
+    sf = status_field(e)
+    if not ap or old.get(sf) in ap["from"] + [ap["pending"]] or _approved_part(e, old) == _approved_part(e, new):
+        return False
+    if old.get(sf) != ap["approved"]:
+        raise HTTPException(409, "This was approved and is already in use, so its amount and lines can't be changed")
+    new[sf] = ap["from"][0]
+    new["approval_note"] = "Changed after approval, so it needs approval again"
+    new["approval_id"] = None
+    return True
 
 
 async def delete_record(key, user, rid, reason=""):
@@ -623,7 +745,7 @@ async def delete_record(key, user, rid, reason=""):
     sf = status_field(e)
     first = e["status"]["states"][0]["value"] if sf else None
     is_draft = not sf or doc.get(sf) in (first, "draft")
-    if not (can(user, e["module"], "d") or (can(user, e["module"], "w") and is_draft and doc.get("created_by") == user["id"])):
+    if not (may(user, e, "d") or (may(user, e, "w") and is_draft and doc.get("created_by") == user["id"])):
         raise HTTPException(403, "You can delete only your own drafts. Ask a manager to delete this record.")
     if sf and doc.get(sf) in (e.get("locked") or []):
         raise HTTPException(409, "This record is final and can't be deleted")
@@ -633,6 +755,9 @@ async def delete_record(key, user, rid, reason=""):
                                                    "deleted_at": now_iso(), "deleted_by": user["id"]}})
     await db.approvals.update_many({"doc_id": rid, "status": "pending"}, {"$set": {"status": "cancelled"}})
     await audit(user, "delete", key, rid, {"code": doc.get("code"), "reason": reason.strip()[:500]})
+    hook = HOOKS.get(key, {})
+    if hook.get("deleted"):
+        await hook["deleted"](doc, user)
     return {"ok": True}
 
 
@@ -643,21 +768,26 @@ async def approval_rules():
 
 
 async def rule_for(e, doc):
-    """First rule for this record type whose amount ceiling covers the amount (and whose condition holds)."""
+    """The lowest limit that covers the amount, among this record type's rules whose condition holds. An amount above every limit
+    goes to the highest rule. None (approved automatically) only when no rule applies at all."""
     amt_field = (e.get("approval") or {}).get("amount")
     amount = float(doc.get(amt_field) or 0) if amt_field else 0
+    rules = []
     for r in await approval_rules():
         if r.get("doc") != e["key"]:
             continue
         if r.get("when"):
             try:
-                if not evaluate(r["when"].replace(" or ", " or ").replace(" and ", " and "), doc):
-                    return None
+                if not evaluate(r["when"], doc):
+                    continue
             except Exception:
-                pass
-        if r.get("up_to") is None or amount <= float(r["up_to"]):
-            return {**r, "amount": amount}
-    return None
+                pass  # a condition that can't be read never lets a document through unapproved
+        rules.append(r)
+    rules.sort(key=lambda r: (r.get("up_to") is None, float(r.get("up_to") or 0)))
+    if not rules:
+        return None
+    r = next((x for x in rules if x.get("up_to") is None or amount <= float(x["up_to"])), rules[-1])
+    return {**r, "amount": amount}
 
 
 def available_actions(e, doc, user):
@@ -668,13 +798,17 @@ def available_actions(e, doc, user):
     cur = doc.get(sf)
     out = []
     ap = e.get("approval")
-    if ap and cur in ap["from"] and can(user, e["module"], "w"):
+    if ap and cur in ap["from"] and may(user, e, "w"):
         out.append({"key": "submit", "label": "Submit for approval", "tone": "primary"})
     for k, a in (e.get("actions") or {}).items():
-        if cur in a["from"] and can(user, e["module"], a.get("perm", "w")):
+        if cur in a["from"] and may(user, e, a.get("perm", "w")) and offered(a, doc):
             out.append({"key": k, "label": a["label"], "confirm": a.get("confirm"), "reason": a.get("reason"),
-                        "need": a.get("need", [])})
+                        "need": a.get("need", []), "ask": a.get("ask", [])})
     return out
+
+
+def offered(a, doc):
+    return not a.get("if") or bool(evaluate(a["if"], doc))
 
 
 async def run_action(key, user, rid, action, body=None):
@@ -688,7 +822,7 @@ async def run_action(key, user, rid, action, body=None):
         ap = e.get("approval")
         if not ap or cur not in ap["from"]:
             raise HTTPException(409, "This can't be submitted now")
-        if not can(user, e["module"], "w"):
+        if not may(user, e, "w"):
             raise HTTPException(403, "You do not have permission")
         return await submit_for_approval(e, doc, user)
     a = (e.get("actions") or {}).get(action)
@@ -696,8 +830,10 @@ async def run_action(key, user, rid, action, body=None):
         raise HTTPException(404, "Unknown action")
     if cur not in a["from"]:
         raise HTTPException(409, f"Not possible while the record is '{cur}'")
-    if not can(user, e["module"], a.get("perm", "w")):
+    if not may(user, e, a.get("perm", "w")):
         raise HTTPException(403, "You do not have permission for this")
+    if not offered(a, doc):
+        raise HTTPException(409, "There is nothing left to do here")
     if a.get("not_self") and doc.get("created_by") == user["id"]:
         raise HTTPException(403, "Someone else has to approve a permit you raised")
     if a.get("needs_approval_clear") and e.get("approval") and cur == "draft":
@@ -713,6 +849,9 @@ async def run_action(key, user, rid, action, body=None):
         if k in body:
             f = REG.field(key, k)
             upd[k] = await clean_value(f, body[k], hidden_tags(user)) if f else body[k]
+    for k in a.get("ask", []):
+        if body.get(k) not in (None, ""):
+            upd[k] = await clean_value(REG.field(key, k), body[k], hidden_tags(user))
     if a.get("need_lines_done"):
         lines = doc.get(a["need_lines_done"]) or []
         if any(not ln.get("done") for ln in lines):
@@ -723,28 +862,49 @@ async def run_action(key, user, rid, action, body=None):
         upd["status_reason"] = body["reason"].strip()[:500]
     hook = HOOKS.get(key, {})
     new = {**doc, **upd, sf: a["to"]}
-    if hook.get("action"):
-        extra = await hook["action"](action, new, doc, user)
-        if extra:
+    new.pop("busy", None)
+    # a double click, or two people at once, must not post stock or pay a bill twice
+    free = {"$or": [{"busy": {"$exists": False}}, {"busy": None}, {"busy": {"$lt": (now() - timedelta(seconds=60)).isoformat()}}]}
+    claim = await db[key].update_one({"id": rid, sf: cur, **free}, {"$set": {"busy": now_iso()}})
+    if not claim.matched_count:
+        raise HTTPException(409, "This is already being done. Open it again to see the result.")
+    opens = None
+    try:
+        if hook.get("action"):
+            extra = dict(await hook["action"](action, new, doc, user) or {})
+            opens = extra.pop("_open", None)  # another record this step made, for the screen to go to
             new.update(extra)
-    compute(e, new)
-    new["updated_at"] = now_iso()
-    new["updated_by"] = user["id"]
-    await db[key].replace_one({"id": rid}, new)
-    await audit(user, f"action:{action}", key, rid, {"code": doc.get("code"), "from": cur, "to": new.get(sf),
+        compute(e, new)
+        new["updated_at"] = now_iso()
+        new["updated_by"] = user["id"]
+        await db[key].replace_one({"id": rid}, new)
+    except BaseException:
+        await db[key].update_one({"id": rid}, {"$unset": {"busy": ""}})
+        raise
+    await audit(user, f"action:{action}", key, rid, {"code": new.get("code"), "from": cur, "to": new.get(sf),
                                                        "reason": upd.get("status_reason")})
-    return await _fresh(key, rid, user)
+    out = await _fresh(key, rid, user)
+    if opens:
+        out["_open"] = opens
+    return out
 
 
 async def submit_for_approval(e, doc, user):
     ap = e["approval"]
     sf = status_field(e)
+    if any(f["k"] == "lines" for f in e["fields"]) and not doc.get("lines"):
+        raise HTTPException(422, "Add at least one line before sending it for approval")
+    if ap.get("amount") and float(doc.get(ap["amount"]) or 0) <= 0:
+        raise HTTPException(422, "The amount is zero. Fill in the quantities and rates first.")
     hook = HOOKS.get(e["key"], {})
     if hook.get("before_submit"):
         await hook["before_submit"](doc, user)
     rule = await rule_for(e, doc)
+    note = "Within the limits, so it was approved automatically"
+    if rule and await sole_approver(user, rule["roles"]):
+        rule, note = None, "Approved by the person who made it, because nobody else can approve yet"
     if not rule:
-        upd = {sf: ap["approved"], "approved_at": now_iso(), "approved_by": None, "approval_note": "Within limits — approved automatically"}
+        upd = {sf: ap["approved"], "approved_at": now_iso(), "approved_by": None, "approval_note": note}
         await db[e["key"]].update_one({"id": doc["id"]}, {"$set": upd})
         await audit(user, "auto_approved", e["key"], doc["id"], {"code": doc.get("code")})
         new = {**doc, **upd}
@@ -762,6 +922,13 @@ async def submit_for_approval(e, doc, user):
     await notify_roles(rule["roles"], f"Approval needed: {appr['title']}", f"Amount ₹{rule['amount']:,.0f}", "/erp/approvals",
                        kind="approval", branch_id=doc.get("branch_id"))
     return await _fresh(e["key"], doc["id"], user)
+
+
+async def sole_approver(user, roles):
+    """In a new company the owner may be the only one with a login. Then there is nobody to ask, and his own word is enough."""
+    if user["role"] != "super_admin" and user["role"] not in roles:
+        return False
+    return not await db.users.find_one({"active": True, "id": {"$ne": user["id"]}, "role": {"$in": list(roles) + ["super_admin"]}}, {"_id": 1})
 
 
 async def can_decide(user, appr):

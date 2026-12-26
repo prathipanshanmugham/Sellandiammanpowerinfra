@@ -4,13 +4,14 @@ import os
 import re
 import secrets
 import hashlib
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, timezone
 from fastapi import APIRouter, Request, HTTPException, UploadFile, File, Query, Depends
 from fastapi.responses import Response, RedirectResponse
 from pydantic import BaseModel
 
 import engine as ENG
 from calc import engine as CALC
+from statutory import valid_gstin
 from catalog import OPTIONS, label_of
 from core import (db, now, now_iso, new_id, today_ist, normalize_phone, normalize_email, rate_limit, client_ip, audit, notify_roles,
                   get_settings, save_upload, sign_file, send_whatsapp, send_email, IST, SITE_URL, D)
@@ -412,6 +413,8 @@ async def survey_booking(body: BookingIn, request: Request):
         raise HTTPException(409, "That slot was just taken — please pick another")
     body.form = "survey_booking"
     res = await intake(body, request)
+    if not res.get("lead_id"):  # caught by the spam trap: answer politely, book nothing
+        return {"ok": True, "reference": res["reference"], "when": body.slot, "engineer": None, "ics": None}
     # pick the engineer with the fewest surveys that day
     engineers = await db.users.find({"role": {"$in": ["sales", "estimator", "project_manager"]}, "active": True, "takes_surveys": {"$ne": False}}, {"_id": 0, "id": 1, "name": 1}).to_list(50)
     load = {}
@@ -437,8 +440,7 @@ async def ics(token: str):
     if not sv:
         raise HTTPException(404, "Not found")
     start = datetime.fromisoformat(sv["scheduled_at"]).replace(tzinfo=IST)
-    fmt = lambda x: x.astimezone().strftime("%Y%m%dT%H%M%SZ") if False else x.astimezone(tz=None).strftime("%Y%m%dT%H%M%S")  # noqa: E731
-    utc = lambda x: x.astimezone(tz=__import__("datetime").timezone.utc).strftime("%Y%m%dT%H%M%SZ")  # noqa: E731
+    utc = lambda x: x.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")  # noqa: E731
     body = "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sellandiamman Power Infra//Survey//EN", "BEGIN:VEVENT",
                         f"UID:{sv['id']}@sellandiammanpowerinfra", f"DTSTAMP:{utc(now())}", f"DTSTART:{utc(start)}", f"DTEND:{utc(start + timedelta(hours=1))}",
                         f"SUMMARY:Site survey — Sellandiamman Power Infra ({sv.get('code')})", f"LOCATION:{(sv.get('address') or '').replace(',', ' ')}",
@@ -485,6 +487,8 @@ async def calc_lead(slug: str, body: CalcLeadIn, request: Request):
     if not body.message:
         body.message = f"{res['title']}: {res['verdict']}" + (" — wants an engineer to check this." if body.want == "review" else "")
     out = await intake(body, request)
+    if not out.get("lead_id"):
+        return {"ok": True, "reference": out["reference"], "pdf": None}
     await db.calc_runs.insert_one({"id": new_id(), "slug": slug, "at": now_iso(), "lead": True})
     token = sign_file(f"calc:{out['lead_id']}", minutes=60 * 24 * 30)
     return {"ok": True, "reference": out["reference"], "pdf": f"/api/public/calc-report/{token}"}
@@ -668,8 +672,8 @@ async def vendor_registration(body: VendorRegIn, request: Request):
         return {"ok": True}
     if not body.consent:
         raise HTTPException(422, "Please tick the consent box")
-    if body.gstin and not re.fullmatch(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]", body.gstin.strip().upper()):
-        raise HTTPException(422, "GSTIN doesn't look right (15 characters)")
+    if body.gstin and not valid_gstin(body.gstin.strip().upper()):
+        raise HTTPException(422, "Check the GSTIN: 15 characters, and the last one must match the rest")
     await ENG.create_record("vendor_registrations", None, {"company": body.company.strip()[:120], "vtype": body.vtype if body.vtype in ("supplier", "subcontractor", "labour_contractor", "transporter") else "supplier",
                                                            "trade": body.trade, "gstin": (body.gstin or "").strip().upper() or None, "contact_person": body.contact_person,
                                                            "phone": normalize_phone(body.phone), "email": normalize_email(body.email) or None, "town": body.town,
@@ -689,6 +693,8 @@ async def emergency(body: EmergencyIn, request: Request):
     body.form = "emergency"
     body.consent = True
     res = await intake(body, request)
+    if not res.get("lead_id"):
+        return {"ok": True, "reference": res["reference"]}
     lead = await db.leads.find_one({"id": res["lead_id"]}, {"_id": 0})
     t = await ENG.create_record("tickets", None, {"account_id": lead.get("account_id"), "channel": "website", "category": "breakdown", "priority": "urgent",
                                                   "title": f"Breakdown: {body.equipment or body.service or 'electrical'} at {body.town or body.company or body.name}",

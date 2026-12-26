@@ -3,13 +3,14 @@ Each person sees only their own records (scope rules in engine.portal_filter).""
 import hashlib
 import os
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 import engine as ENG
 from catalog import label_of
-from core import (db, portal_dep, current_user, now, now_iso, new_id, today_ist, audit, notify_roles, notify, send_whatsapp, rate_limit,
-                  get_settings, normalize_phone)
+from hooks import set_stage
+from lookup import fill_for
+from core import (db, portal_dep, now, now_iso, today_ist, ist_day, audit, notify_roles, notify, send_whatsapp, rate_limit)
 from routes_public import LeadIn, intake
 
 router = APIRouter(prefix="/portal")
@@ -129,7 +130,7 @@ async def client_approve(entity: str, rid: str, body: dict, user=Depends(portal_
         st = {"approve": "accepted", "reject": "declined"}.get(decision)
         upd = {"status": st, "accepted_at": now_iso() if st == "accepted" else None, "accepted_by": who if st == "accepted" else None, "decline_reason": comment or None}
         if st == "accepted" and doc.get("lead_id"):
-            await db.leads.update_one({"id": doc["lead_id"]}, {"$set": {"stage": "won", "probability": 100}})
+            await set_stage(doc["lead_id"], "won")
     elif entity == "snags" and user["role"] == "client":
         st = {"approve": "verified", "reject": "open"}.get(decision)
         upd = {"status": st, "client_signoff": st == "verified", "client_comment": comment}
@@ -159,12 +160,17 @@ async def payment_notice(body: dict, user=Depends(client_user)):
         raise HTTPException(422, "Enter the amount")
     if not (body.get("reference") or "").strip():
         raise HTTPException(422, "Enter the UTR / cheque number")
-    rec = await ENG.create_record("receipts", user, {"account_id": user["account_id"], "date": body.get("date") or today_ist().isoformat(), "amount": amt,
+    if inv.get("status") not in ("issued", "part_paid"):
+        raise HTTPException(409, "This invoice is already paid")
+    try:
+        on = min(date.fromisoformat(str(body.get("date") or today_ist())[:10]), today_ist()).isoformat()
+    except ValueError:
+        raise HTTPException(422, "Enter the date you paid")
+    rec = await ENG.create_record("receipts", user, {"account_id": user["account_id"], "date": on, "amount": amt,
                                                      "mode": body.get("mode") or "neft", "reference": body["reference"].strip()[:60], "proof": body.get("proof"),
-                                                     "allocations": [{"invoice_id": inv["id"], "amount": amt}], "notes": "Payment notice from the client portal",
-                                                     "branch_id": inv.get("branch_id")}, system=True)
-    await db.receipts.update_one({"id": rec["id"]}, {"$set": {"status": "pending"}})
-    await notify_roles(["accounts"], f"Client says they paid ₹{amt:,.0f} for {inv['code']}", body["reference"], f"/erp/e/receipts/{rec['id']}", kind="alert")
+                                                     "allocations": [{"invoice_id": inv["id"], "amount": min(amt, float(inv.get("balance") or 0))}],
+                                                     "notes": f"Payment notice from the client portal for {inv['code']}",
+                                                     "branch_id": inv.get("branch_id")}, system=True)  # stays "waiting" until accounts see it in the bank
     return {"ok": True, "reference": rec["code"]}
 
 
@@ -257,10 +263,12 @@ async def vendor_bill(body: dict, user=Depends(portal_dep("vendor"))):
     po = await ENG.get_record("purchase_orders", user, body.get("po_id"), raw=True)
     if not (body.get("bill_no") or "").strip():
         raise HTTPException(422, "Enter your bill number")
+    lines = body.get("lines") or (await fill_for("purchase_orders", po, "vendor_bills", user))["lines"]
+    if not lines:
+        raise HTTPException(409, "Everything we received on this order is already billed")
     vb = await ENG.create_record("vendor_bills", user, {"vendor_id": user["vendor_id"], "po_id": po["id"], "project_id": po.get("project_id"),
                                                         "bill_no": body["bill_no"].strip()[:40], "bill_date": body.get("bill_date") or today_ist().isoformat(),
-                                                        "lines": body.get("lines") or [{"description": ln.get("description"), "qty": ln.get("received_qty") or ln.get("qty"),
-                                                                                        "rate": ln.get("rate"), "gst_rate": ln.get("gst_rate")} for ln in po.get("lines") or []],
+                                                        "lines": lines,
                                                         "eway_bill_no": body.get("eway_bill_no"), "file": body.get("file"), "branch_id": po.get("branch_id")}, system=True)
     await notify_roles(["accounts", "purchase"], f"Vendor bill uploaded: {vb['bill_no']}", "", f"/erp/e/vendor_bills/{vb['id']}", kind="info")
     return {"ok": True, "reference": vb["code"]}
@@ -290,15 +298,18 @@ async def labour(body: dict, user=Depends(sub_user)):
     wos = await db.work_orders.find({"vendor_id": user["vendor_id"], "project_id": body.get("project_id"), "status": {"$in": ["approved", "active"]}}, {"_id": 0}).to_list(5)
     if not wos:
         raise HTTPException(403, "No active work order on this project")
-    done = 0
+    done, skipped = 0, []
     for r in (body.get("rows") or [])[:300]:
-        w = await db.workers.find_one({"id": r.get("worker_id"), "contractor_id": user["vendor_id"]}, {"_id": 0, "id": 1})
+        w = await db.workers.find_one({"id": r.get("worker_id"), "contractor_id": user["vendor_id"]}, {"_id": 0, "id": 1, "name": 1})
         if not w:
             continue
-        await ENG.create_record("labour_attendance", user, {"project_id": body["project_id"], "date": body.get("date") or today_ist().isoformat(), "worker_id": w["id"],
-                                                            "present": r.get("present") or "present", "in_time": r.get("in_time"), "out_time": r.get("out_time")}, system=True)
-        done += 1
-    return {"ok": True, "saved": done}
+        try:
+            await ENG.create_record("labour_attendance", user, {"project_id": body["project_id"], "date": body.get("date") or today_ist().isoformat(), "worker_id": w["id"],
+                                                                "present": r.get("present") or "present", "in_time": r.get("in_time"), "out_time": r.get("out_time")}, system=True)
+            done += 1
+        except HTTPException:  # already marked for the day
+            skipped.append(w["name"])
+    return {"ok": True, "saved": done, "already_marked": skipped}
 
 
 # ------------------------------------------------------------------ referral partner
@@ -314,7 +325,7 @@ async def partner_leads(user):
         c = round(v * float(p.get("commission_pct") or 0) / 100, 2)
         total += c
         rows.append({"code": l["code"], "name": l["name"], "company": l.get("company"), "service": label_of("services", l.get("service")),
-                     "status": "Won" if l.get("stage") == "won" else "Closed" if l.get("stage") == "lost" else "In progress", "created_at": l["created_at"][:10],
+                     "status": "Won" if l.get("stage") == "won" else "Closed" if l.get("stage") == "lost" else "In progress", "created_at": ist_day(l["created_at"]),
                      "commission": c})
     return {"partner": {"name": p.get("name"), "commission_pct": p.get("commission_pct")}, "referrals": rows, "commission_total": round(total, 2)}
 

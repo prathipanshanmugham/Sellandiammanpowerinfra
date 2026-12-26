@@ -167,7 +167,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -295,7 +295,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -421,7 +421,7 @@
 "pf": 0.9,
 "growth": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -584,7 +584,7 @@
 "pf": 0.92,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -723,7 +723,7 @@
 "pf": 1.0,
 "growth": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -855,7 +855,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -871,7 +871,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -973,7 +973,7 @@
 ],
 "notes": [
 "Substation cost: typical 250 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -989,7 +989,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1126,7 +1126,7 @@
 ],
 "notes": [
 "Substation cost: typical 160 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -1142,7 +1142,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1278,7 +1278,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -1294,7 +1294,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1430,7 +1430,7 @@
 ],
 "notes": [
 "Substation cost: your figure.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -1446,7 +1446,7 @@
 "pf": 0.95,
 "substation_cost": 1500000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1522,7 +1522,7 @@
 },
 "steps": [],
 "notes": [
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1538,7 +1538,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1622,7 +1622,7 @@
 "notes": [
 "Demand exceeded the contract demand by 10 kVA — excess is charged at 2× the rate.",
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1638,7 +1638,7 @@
 "tod_meter": true,
 "pf": 0.84
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1714,7 +1714,7 @@
 "steps": [],
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1730,7 +1730,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1806,7 +1806,7 @@
 "steps": [],
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1822,7 +1822,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -1904,7 +1904,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -1920,7 +1920,7 @@
 "tod_meter": true,
 "pf": 0.72
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2109,7 +2109,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2300,7 +2300,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2424,7 +2424,7 @@
 ],
 "tariff": "HT_III"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2556,7 +2556,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2747,7 +2747,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2836,7 +2836,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -2928,7 +2928,7 @@
 "voltage": "22kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3020,7 +3020,7 @@
 "voltage": "11kV",
 "kind": "lt_to_ht"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3110,7 +3110,7 @@
 "voltage": "33kV",
 "kind": "load_increase"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3201,7 +3201,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3295,7 +3295,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3353,7 +3353,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3451,7 +3451,7 @@
 "max_loading": 80.0,
 "location": "indoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3549,7 +3549,7 @@
 "max_loading": 100.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3646,7 +3646,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3744,7 +3744,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3846,7 +3846,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -3941,7 +3941,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4042,7 +4042,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4155,7 +4155,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4279,7 +4279,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4406,7 +4406,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4502,7 +4502,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4631,7 +4631,7 @@
 "transient": 2.5,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4766,7 +4766,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4861,7 +4861,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -4960,7 +4960,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5059,7 +5059,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5159,7 +5159,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5258,7 +5258,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5393,7 +5393,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5530,7 +5530,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5668,7 +5668,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5808,7 +5808,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 60000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -5945,7 +5945,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6051,7 +6051,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6154,7 +6154,7 @@
 "sanctioned_kva": 500.0,
 "existing_md": 200.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6272,7 +6272,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6376,7 +6376,7 @@
 "sanctioned_kva": 25.0,
 "existing_md": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6460,7 +6460,7 @@
 "sanctioned_kva": 250.0,
 "existing_md": 170.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6640,7 +6640,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -6824,7 +6824,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7010,7 +7010,7 @@
 "fault_ka": 20.0,
 "clear_s": 0.5
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7216,7 +7216,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7466,7 +7466,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7651,7 +7651,7 @@
 "fault_ka": 10.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7740,7 +7740,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7836,7 +7836,7 @@
 "pf": 0.85,
 "purpose": "lighting"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -7930,7 +7930,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8023,7 +8023,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8118,7 +8118,7 @@
 "pf": 1.0,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8214,7 +8214,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8317,7 +8317,7 @@
 "conductor": "al",
 "runs": 8.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8420,7 +8420,7 @@
 "conductor": "al",
 "runs": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8521,7 +8521,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8621,7 +8621,7 @@
 "conductor": "cu",
 "runs": 3.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8692,7 +8692,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8768,7 +8768,7 @@
 "load_type": "lighting",
 "fault_ka": 6.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8839,7 +8839,7 @@
 "load_type": "transformer",
 "fault_ka": 40.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8911,7 +8911,7 @@
 "load_type": "mixed",
 "fault_ka": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -8987,7 +8987,7 @@
 "load_type": "capacitor",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9064,7 +9064,7 @@
 "load_type": "mixed",
 "fault_ka": 3.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9150,7 +9150,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9239,7 +9239,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9328,7 +9328,7 @@
 "duty": "conveyor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9418,7 +9418,7 @@
 "duty": "variable",
 "length": 120.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9509,7 +9509,7 @@
 "duty": "compressor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9591,7 +9591,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9606,7 +9606,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9692,7 +9692,7 @@
 ],
 "notes": [
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9707,7 +9707,7 @@
 "nonlinear": 5.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9791,7 +9791,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify); there is no demand charge to save on LT."
+"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025)); there is no demand charge to save on LT."
 ],
 "status": "ok",
 "table": null,
@@ -9806,7 +9806,7 @@
 "nonlinear": 25.0,
 "ht": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9893,7 +9893,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -9908,7 +9908,7 @@
 "nonlinear": 45.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -9992,7 +9992,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -10007,7 +10007,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10097,7 +10097,7 @@
 "nonlinear": 35.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10174,7 +10174,7 @@
 "nonlinear": 10.0,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10260,7 +10260,7 @@
 "nonlinear": 25.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10355,7 +10355,7 @@
 "nonlinear": 60.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10433,7 +10433,7 @@
 "nonlinear": 0.0,
 "capacitors": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10524,7 +10524,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10617,7 +10617,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10713,7 +10713,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10806,7 +10806,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10900,7 +10900,7 @@
 "tariff": 8.25,
 "cost": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -10986,7 +10986,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11075,7 +11075,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11164,7 +11164,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11255,7 +11255,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11344,7 +11344,7 @@
 "duration": 1.0,
 "material": "copper"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11433,7 +11433,7 @@
 "duration": 1.0,
 "material": "aluminium"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11525,7 +11525,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11624,7 +11624,7 @@
 "isolation": "surrounded",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11721,7 +11721,7 @@
 "isolation": "isolated",
 "terrain": "hill"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11818,7 +11818,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -11915,7 +11915,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12011,7 +12011,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12114,7 +12114,7 @@
 "watts": 150.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12217,7 +12217,7 @@
 "watts": 12.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12318,7 +12318,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12421,7 +12421,7 @@
 "watts": 50.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12495,7 +12495,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12572,7 +12572,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12650,7 +12650,7 @@
 "pf": 0.85,
 "eff": 0.9
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12730,7 +12730,7 @@
 "pf": 1.0,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12807,7 +12807,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12885,7 +12885,7 @@
 "inputs": {
 "kind": "new_lt"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -12953,7 +12953,7 @@
 "inputs": {
 "kind": "load_change"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13036,7 +13036,7 @@
 "inputs": {
 "kind": "new_ht"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13109,7 +13109,7 @@
 "inputs": {
 "kind": "ceig"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13177,7 +13177,7 @@
 "inputs": {
 "kind": "name_transfer"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13260,7 +13260,7 @@
 "inputs": {
 "kind": "solar"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13358,7 +13358,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -13373,7 +13373,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13457,7 +13457,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -13472,7 +13472,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13561,7 +13561,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13709,7 +13709,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -13725,7 +13725,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13853,7 +13853,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -13869,7 +13869,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -13967,7 +13967,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14079,7 +14079,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14253,7 +14253,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14357,7 +14357,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14469,7 +14469,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14615,7 +14615,7 @@
 "export_rate": 3.1,
 "cost_per_kwp": 48000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14747,7 +14747,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14892,7 +14892,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -14995,7 +14995,7 @@
 "transient": 2.0,
 "hours": 60.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15094,7 +15094,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15192,7 +15192,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15289,7 +15289,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15378,7 +15378,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15466,7 +15466,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15556,7 +15556,7 @@
 "duty": "conveyor",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15642,7 +15642,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15657,7 +15657,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15743,7 +15743,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15758,7 +15758,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15843,7 +15843,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15858,7 +15858,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -15942,7 +15942,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -15957,7 +15957,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16041,7 +16041,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -16056,7 +16056,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16137,7 +16137,7 @@
 "nonlinear": 14.0,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16209,7 +16209,7 @@
 "load_type": "mixed",
 "fault_ka": 40.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16280,7 +16280,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16355,7 +16355,7 @@
 "load_type": "mixed",
 "fault_ka": 150.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16424,7 +16424,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16499,7 +16499,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16574,7 +16574,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16651,7 +16651,7 @@
 "load_type": "motor",
 "fault_ka": 6.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -16840,7 +16840,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17023,7 +17023,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17205,7 +17205,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17388,7 +17388,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17560,7 +17560,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.2
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17721,7 +17721,7 @@
 "fault_ka": 25.0,
 "clear_s": 0.02
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17821,7 +17821,7 @@
 "conductor": "al",
 "runs": 4.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -17913,7 +17913,7 @@
 "pf": 0.85,
 "purpose": "power"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18001,7 +18001,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18100,7 +18100,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18189,7 +18189,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18281,7 +18281,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18378,7 +18378,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18473,7 +18473,7 @@
 "isolation": "isolated",
 "terrain": "hill"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18560,7 +18560,7 @@
 "isolation": "few",
 "terrain": "flat"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18659,7 +18659,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18758,7 +18758,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18836,7 +18836,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18913,7 +18913,7 @@
 "pf": 0.85,
 "eff": 1.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -18987,7 +18987,7 @@
 "steps": [],
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19003,7 +19003,7 @@
 "tod_meter": true,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19080,7 +19080,7 @@
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19096,7 +19096,7 @@
 "tod_meter": true,
 "pf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19173,7 +19173,7 @@
 "notes": [
 "Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19189,7 +19189,7 @@
 "tod_meter": true,
 "pf": 0.7
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19268,7 +19268,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19284,7 +19284,7 @@
 "tod_meter": true,
 "pf": 0.85
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19363,7 +19363,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19379,7 +19379,7 @@
 "tod_meter": true,
 "pf": 0.84
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19458,7 +19458,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19474,7 +19474,7 @@
 "tod_meter": true,
 "pf": 0.75
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19553,7 +19553,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.90 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -19569,7 +19569,7 @@
 "tod_meter": true,
 "pf": 0.74
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19701,7 +19701,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -19717,7 +19717,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19851,7 +19851,7 @@
 ],
 "notes": [
 "Substation cost: typical 200 kVA substation at ₹6,000/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -19867,7 +19867,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -19969,7 +19969,7 @@
 ],
 "notes": [
 "Substation cost: typical 3 × 2500 kVA substation at ₹3,200/kVA.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify.",
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025).",
 "HT is metered on the HT side, so transformer losses are added to HT units.",
 "Time-of-day applies to both LT and HT: +25% on peak-hour units (6–10 am and 6–10 pm), −5% at night (10 pm – 5 am)."
 ],
@@ -19985,7 +19985,7 @@
 "pf": 0.95,
 "substation_cost": null
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20156,7 +20156,7 @@
 "pf": 0.9,
 "growth": 20.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20296,7 +20296,7 @@
 "pf": 0.9,
 "growth": 0.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20519,7 +20519,7 @@
 ],
 "tariff": "HT_I"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20610,7 +20610,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20701,7 +20701,7 @@
 "voltage": "11kV",
 "kind": "new"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20797,7 +20797,7 @@
 "max_loading": 80.0,
 "location": "outdoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -20894,7 +20894,7 @@
 "max_loading": 80.0,
 "location": "indoor"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21026,7 +21026,7 @@
 }
 ]
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21120,7 +21120,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21213,7 +21213,7 @@
 "tariff": 8.25,
 "cost": 160000.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21318,7 +21318,7 @@
 "sanctioned_kva": 112.0,
 "existing_md": 90.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21401,7 +21401,7 @@
 "inputs": {
 "kind": "solar"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21501,7 +21501,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21600,7 +21600,7 @@
 "watts": 36.0,
 "mf": 0.8
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21674,7 +21674,7 @@
 },
 "steps": [],
 "notes": [
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -21690,7 +21690,7 @@
 "tod_meter": false,
 "pf": 0.92
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21766,7 +21766,7 @@
 "steps": [],
 "notes": [
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
-"Rates: TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify. Fuel and other surcharges, if any, are not included."
+"Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
 "slug": "bill-estimator",
@@ -21782,7 +21782,7 @@
 "tod_meter": false,
 "pf": 0.7
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21867,7 +21867,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify); there is no demand charge to save on LT."
+"LT IIIB and LT V three-phase services pay a PF penalty below 0.85 (TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025)); there is no demand charge to save on LT."
 ],
 "status": "ok",
 "table": null,
@@ -21882,7 +21882,7 @@
 "nonlinear": 25.0,
 "ht": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -21967,7 +21967,7 @@
 "notes": [
 "With more than 15% VFD / UPS / LED load, plain capacitors can resonate — use detuned reactors.",
 "Panel cost is indicative; we quote after a power-quality measurement.",
-"The PF penalty follows TNERC T.O. No. 6 of 2025 (effective 1 Jul 2025) — verify: the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
+"The PF penalty follows TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025): the band's rate for every 0.01 below 0.9. The demand saving assumes this load sets your maximum demand and that it is above 90% of the contract demand."
 ],
 "status": "ok",
 "table": null,
@@ -21982,7 +21982,7 @@
 "nonlinear": 25.0,
 "ht": true
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22070,7 +22070,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22158,7 +22158,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22246,7 +22246,7 @@
 "duty": "pump",
 "length": 50.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22343,7 +22343,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22440,7 +22440,7 @@
 "dod": 0.8,
 "ageing": 1.25
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22520,7 +22520,7 @@
 "nonlinear": 12.6,
 "capacitors": false
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22595,7 +22595,7 @@
 "load_type": "mixed",
 "fault_ka": 25.0
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22694,7 +22694,7 @@
 "duration": 1.0,
 "material": "gi"
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 },
 {
@@ -22836,7 +22836,7 @@
 "fault_ka": 6.0,
 "clear_s": 0.01
 },
-"rates_as_of": "2025-07-01"
+"rates_as_of": "2026-07-01"
 }
 }
 ]

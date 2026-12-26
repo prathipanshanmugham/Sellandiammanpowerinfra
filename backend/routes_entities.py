@@ -9,7 +9,7 @@ import registry as REG
 import engine as ENG
 from catalog import OPTIONS, label_of
 from core import (db, current_user, staff_user, can, get_settings, save_upload, sign_file, check_file_token, UPLOAD_DIR,
-                  audit, now_iso, new_id, rate_limit, DOC_TYPES, IMAGE_TYPES, verify_audit_chain, require)
+                  audit, now_iso, today_ist, ist_day, new_id, rate_limit, DOC_TYPES, IMAGE_TYPES, verify_audit_chain, require)
 from roles import HIDDEN_FIELD_TAGS, PORTAL_ROLES, MODULES, ROLES
 from pdf import Letterhead, ind, rs, words_inr, P
 
@@ -131,8 +131,8 @@ async def export_(key: str, fmt: str, request: Request, user=Depends(staff_user)
     if not can(user, e["module"], "e") and not can(user, "reports", "e"):
         raise HTTPException(403, "You don't have permission to export this")
     params = dict(request.query_params)
-    params["size"] = "5000"
-    data = await ENG.list_records(key, user, params)
+    params.update(size=ENG.MAX_ROWS, page=1)
+    data = await ENG.list_records(key, user, params, cap=ENG.MAX_ROWS)
     fmap = {f["k"]: f for f in e["fields"]}
     cols = [c for c in (params.get("cols", "").split(",") if params.get("cols") else e["list"]) if c in fmap or c in ("code", "created_at", "status")]
     sf = ENG.status_field(e)
@@ -145,12 +145,12 @@ async def export_(key: str, fmt: str, request: Request, user=Depends(staff_user)
                 st = next((s["label"] for s in e["status"]["states"] if s["value"] == d.get(sf)), d.get(sf))
                 r.append(st or "")
             elif c == "created_at":
-                r.append((d.get("created_at") or "")[:10])
+                r.append(ist_day(d.get("created_at")) or "")
             else:
                 r.append(cell_text(e, fmap.get(c), d.get(c), data["refs"]))
         rows.append(r)
     await audit(user, "export", key, None, {"format": fmt, "rows": len(rows)})
-    name = f"{key}-{now_iso()[:10]}"
+    name = f"{key}-{today_ist().isoformat()}"
     if fmt == "csv":
         buf = io.StringIO()
         w = csv.writer(buf)
@@ -163,7 +163,7 @@ async def export_(key: str, fmt: str, request: Request, user=Depends(staff_user)
                         headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
     if fmt == "pdf":
         s = await get_settings()
-        doc = Letterhead(e["plural"], s, subtitle=f"{len(rows)} records, exported {now_iso()[:10]} by {user.get('name')}", landscape_mode=len(cols) > 6)
+        doc = Letterhead(e["plural"], s, subtitle=f"{len(rows)} records, exported {today_ist().isoformat()} by {user.get('name')}", landscape_mode=len(cols) > 6)
         align = ["R" if (fmap.get(c) or {}).get("t") in ("money", "number", "percent") else "L" for c in cols]
         doc.table(heads, rows, align=align)
         return Response(doc.build(), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}.pdf"'})
@@ -256,21 +256,33 @@ async def build_record_pdf(key, doc, s, user):
         else:
             tot += [("CGST", doc.get("cgst")), ("SGST", doc.get("sgst"))]
         tot.append(("Total", doc.get("total")))
-        if doc.get("retention"):
-            tot.append(("Less retention", doc.get("retention")))
-        if doc.get("tds_expected"):
-            tot.append(("Less TDS (expected)", doc.get("tds_expected")))
-        if doc.get("retention") or doc.get("tds_expected"):
-            tot.append(("Amount due", doc.get("receivable")))
+        less = [("Less retention", (doc.get("retention") or 0) - (doc.get("retention_released") or 0)), ("Less advance adjusted", doc.get("advance_adjusted")),
+                ("Less TDS", doc.get("tds_expected")), ("Less other deductions", doc.get("other_deductions")), ("Less credit notes", doc.get("credited"))]
+        less = [(lab, v) for lab, v in less if v]
+        if less:
+            tot += less + [("Amount to pay", doc.get("receivable"))]
         L.totals(tot, words_inr(doc.get("total")))
         if s.get("bank_details"):
             L.h("Bank details")
             L.p(s["bank_details"])
         L.signature("Received by (client)")
         return L.build()
+    if key == "credit_notes":
+        inv = await db.invoices.find_one({"id": doc.get("invoice_id")}, {"_id": 0}) or {}
+        acc = await db.accounts.find_one({"id": doc.get("account_id") or inv.get("account_id")}, {"_id": 0}) or {}
+        L.meta([("Credit note no.", doc.get("code")), ("Date", doc.get("date")), ("To", acc.get("name")), ("Client GSTIN", acc.get("gstin")), ("Address", acc.get("address")),
+                ("Against invoice", f"{inv.get('code', '')} dated {inv.get('date', '')}"), ("Place of supply", inv.get("place_of_supply"))])
+        L.h("Reason")
+        L.p(doc.get("reason"))
+        g = float(doc.get("gst") or 0)
+        tot = [("Taxable value", round(float(doc.get("amount") or 0) - g, 2))]
+        tot += [("IGST", g)] if doc.get("interstate") else [("CGST", round(g / 2, 2)), ("SGST", round(g - round(g / 2, 2), 2))]
+        L.totals(tot + [("Total", doc.get("amount"))], words_inr(doc.get("amount")))
+        L.signature("Received by (client)")
+        return L.build()
     if key == "proposals":
         acc = await db.accounts.find_one({"id": doc.get("account_id")}, {"_id": 0}) or {}
-        L.meta([("Proposal no.", doc.get("code")), ("Date", (doc.get("sent_at") or doc.get("created_at") or "")[:10]), ("To", acc.get("name")),
+        L.meta([("Proposal no.", doc.get("code")), ("Date", ist_day(doc.get("sent_at") or doc.get("created_at"))), ("To", acc.get("name")),
                 ("Valid until", doc.get("valid_until")), ("Subject", doc.get("title"))])
         for k, h in (("cover_letter", None), ("scope", "Scope of work")):
             if doc.get(k):
@@ -280,7 +292,7 @@ async def build_record_pdf(key, doc, s, user):
         if doc.get("boq_id"):
             b = await db.boqs.find_one({"id": doc["boq_id"]}, {"_id": 0}) or {}
             rows = [[n, ln.get("description"), ln.get("make") or "", ind(ln.get("qty"), 2), ln.get("unit"), ind(ln.get("rate")), ind(ln.get("amount"))]
-                    for n, ln in enumerate(b.get("lines") or [], 1)]
+                    for n, ln in enumerate(doc.get("boq_lines") or b.get("lines") or [], 1)]
             L.h("Bill of quantities")
             L.table(["#", "Description", "Make", "Qty", "Unit", "Rate", "Amount"], rows, widths=[4, 44, 10, 8, 6, 12, 14], align=list("LLLRLRR"))
         tot = [("Subtotal", doc.get("subtotal"))]
