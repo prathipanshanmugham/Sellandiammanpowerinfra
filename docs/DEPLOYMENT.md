@@ -47,7 +47,7 @@ Keep a copy of the `VAULT_KEY` line somewhere safe off the server, and never cha
 ```bash
 docker compose up -d --build
 docker compose ps
-curl -s http://127.0.0.1:8090/api/health        # {"ok":true,"db":"ok","version":"2026.10.1"}
+curl -s http://127.0.0.1:8090/api/health        # {"ok":true,"db":"ok","version":"2026.12.1"}
 ```
 
 ## 4. nginx and HTTPS

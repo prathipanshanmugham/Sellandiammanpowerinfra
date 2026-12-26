@@ -18,15 +18,17 @@ for pdf in sorted((site / "pdf").glob("*.pdf")):
 (site / "data" / "pdf_pages.json").write_text(json.dumps(pages))
 print("pdf pages:", sum(len(v) for v in pages.values()))
 PY
-# artifact.html: the same page without the document wrapper, for hosts that add their own (the claude.ai preview)
+# artifact.html: the same page as a complete document for the claude.ai preview, without the parts of an installable app
 python3 - <<'PY'
 import re, pathlib
 site = pathlib.Path("demo/build/site")
 html = (site / "index.html").read_text()
-head = re.search(r"<head>(.*)</head>", html, re.S).group(1)
-keep = [l.strip() for l in head.splitlines() if l.strip() and "charset" not in l and 'name="viewport"' not in l and "apple-touch-icon" not in l and 'rel="manifest"' not in l]
-keep = [re.sub(r"<title>.*</title>", "<title>Sellandiamman Power Infra</title>", l) for l in keep]
-keep = [l.replace('rel="stylesheet" crossorigin', 'rel="stylesheet"') for l in keep]
-(site / "artifact.html").write_text("\n".join(keep) + '\n<div id="root"></div>\n')
+drop = ('rel="manifest"', "apple-touch-icon", "web-app-", "favicon.ico", "installable app")
+html = "\n".join(l for l in html.splitlines() if not any(x in l for x in drop))
+html = html.replace(", viewport-fit=cover", "").replace('rel="stylesheet" crossorigin', 'rel="stylesheet"')
+about = ("Clickable preview with sample data of the Sellandiamman Power Infra app: the company website with LT and HT electrical calculators, the staff ERP for sales, projects, materials, "
+         "service, money and people, customer and vendor portals, and short lessons in Tamil and English. A yellow bar at the top switches between staff roles. White pages, navy and yellow.")
+html = re.sub(r"<title>.*?</title>", f'<title>Sellandiamman Power Infra</title>\n    <meta name="claude:search" content="{about}" />', html, flags=re.S)
+(site / "artifact.html").write_text(html)
 PY
 echo "Preview ready in demo/build/site (open index.html through any static server)"

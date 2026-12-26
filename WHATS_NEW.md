@@ -1,3 +1,42 @@
+# Update, 26 Dec 2026 (release 2026.12.1): a much simpler staff app, corrected figures, and lessons in Tamil and English
+
+**The staff app, put together again around the daily work:**
+- **Menu:** ten entries instead of about a hundred links: Home, Approvals, Sales, Projects, Materials, Service, Money, People, Reports and Office. Each person sees only the ones their job uses. An area opens with its few daily screens in large rows, with what is waiting ("4 to order"); registers needed now and then are under "More" on the same page. Phones have a bar at the bottom: Home, two areas, Menu, and a yellow + to add something.
+- **Home** starts with **To do now**: what this person should do next, the most urgent first, in plain sentences.
+- **Lists** show the name first, then only what helps you choose. All filters are behind one button; "Only mine" and the status box are one tap.
+- **Forms** ask only for what is needed; everything else waits under "More details". Choosing one thing fills in the rest: pick a project and the client, store and branch come with it; pick an approved estimate and the proposal is ready. Boxes that don't matter for your choice aren't shown. A half-filled form tells you which box to fill, at the box.
+- **Records** have one yellow button with the next step ("Make the proposal", "Mark as sent", "Enter money received"), so a job can be followed from the first call to the last payment without knowing the menu. Approve and Reject are on the record itself.
+- **Approvals** say in one line what is asked, for whom and how much.
+- **Words:** "Waiting for approval", not "pending_approval"; "Material requests", not "PR"; dates like 26 Dec 2026; amounts like ₹4.2 lakh where a glance is enough.
+
+**Learn (new, in Tamil and English):**
+- 28 short lessons, one job each, for the work of the person who is signed in: give a quotation, start a project, send the daily report, order material, receive goods, make a bill, enter money received, run the payroll, and so on.
+- Each lesson plays like a short film: a picture of the screen, a yellow frame on the thing it is about, a voice and the words. Stop, go back, or read the steps.
+- **Show me on the screen** walks through the same steps on the real screens. You can press anything; nothing is saved during a lesson.
+- The **?** button explains the screen you are on, in the language you chose. Lessons already done are ticked.
+- How to change a lesson or add one: `scripts/learn/README.md`.
+
+**Money, tax and stock rules corrected:**
+- **Approvals:** an amount above every limit goes to the highest approver (it used to be approved by itself). Changing an approved amount needs a new approval.
+- **Tax invoices:** numbers of at most 16 characters, given when the invoice is issued (GST rule 46): PDR/26-27/0001, a series for each branch and year. Drafts have no number. Older invoices keep theirs. Credit notes, retention, advance and TDS each come off the amount to collect once. Proforma invoices don't count as money owed.
+- **Vendor bills and payments:** the same bill can't be entered twice, nor paid more than what is left; a part bill is checked against its share of the order, line by line. TDS follows the vendor's PAN (1% for one person or an HUF, 2% others, 20% without PAN).
+- **Stock:** nothing is posted if one line has too little stock; no more can be received than was ordered; items that ran out are on the reorder list.
+- **Payroll:** PF on wages up to ₹25,000 from 17 Sep 2026 (₹15,000 before), ESI up to ₹21,000, professional tax by half-year income, people who join or leave during the month, salary advances recovered and closed, a payslip as PDF.
+- **Projects:** approved extra work, direct invoices, overtime and milestones count; a labour contractor's people aren't counted twice.
+- **Finance and CEO view:** GST with credit notes and only checked bills, TDS from every source with its due date, profit without GST, bank balances and cash flow from money that really moved, all by branch. Win rate, safety and service times corrected.
+- **Rates used:** GST 18% on works contracts (8.9% for a complete solar plant), TDS under the Income-tax Act 2025 from 1 Apr 2026, tariffs unchanged for 2026-27. The payroll and tax switches are in Company settings; have your accountant check them once.
+
+**Papers and downloads:**
+- PDFs show dates in words, whole numbers in one piece, "Rs." once, units in words, and wide tables on a page turned sideways. Orders carry the vendor's GSTIN, address and phone. RA bills and subcontractor bills show how the net amount is made up. **An estimate never prints our cost, margin or private notes.**
+- Excel files have real numbers and dates, so they add up, sort and filter. Text typed on the website can't become a formula in a sheet.
+
+**Calculators:**
+- LT IIIB industries: 15% at peak hours, not 25%, and nothing until a ToD meter is fitted (the State Government pays the rest).
+- Rooftop solar: net feed-in for industry, shops and offices, with the share used in the building, the rate for units sent out, and the network charge. Net metering is for homes.
+- Transformer losses count a load that goes up and down through the day. A VFD on a pump counts the height it lifts. Payback under a year is given in months.
+
+**When you update:** older records are brought in line once, at the first start (credit notes, receipts, what was paid on each bill, dates of won and lost leads). Nothing a person typed is changed. There is nothing to set.
+
 # Update, 26 Nov 2026: a clean loading screen, and a staff ERP that explains itself (with keyboard shortcuts)
 
 **Loading screen:**

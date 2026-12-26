@@ -35,6 +35,7 @@ function openFile(path) {
     return showFile({ kind: "text", text: text.split("\n").slice(0, 40).join("\n"), url: blobUrl(text, "text/csv"), name: `${m[1]}.csv`, title: `${e.plural}: ${data.total} rows`, note: "The live system downloads Excel; the preview gives you the same rows as CSV." });
   }
   if ((m = p.match(/^\/e\/([a-z_]+)\/[^/]+\/pdf$/))) return pdf(PDF_FOR[m[1]] || "generic", `${ent(m[1])?.label || "Record"} PDF`, NOTE);
+  if (/^\/hr\/payslip\//.test(p)) return pdf("payslip", "Payslip", NOTE);
   if (p === "/ceo/report.pdf") return pdf("ceo-report", "CEO report", "Health score, pillars, alerts and the key numbers for the period.");
   if (p === "/finance/credit-report") return pdf("credit-report", "Daily credit report", "Overdue invoices with the last follow-up, for the morning collections call.");
   if (/\/handover-pack\.pdf$/.test(p)) return pdf("handover-pack", "Handover pack", "Test certificates, drawings, warranties and contacts, bound into one PDF for the client.");

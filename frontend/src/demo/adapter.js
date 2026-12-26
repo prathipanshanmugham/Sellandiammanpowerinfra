@@ -2,7 +2,10 @@
 // (changes you make stay until you reload); computed screens (CEO view, finance, reports) were recorded from the real server.
 import { AxiosError } from "axios";
 import { S, coll, ent, me, roleInfo, roleMeta, metaFor, isPortal, can, listRecords, getRecord, createRecord, updateRecord, setFields, audit, refs, titleOf,
-  uid, nowIso, today, notifyRoles, actionsFor, strip } from "./store";
+  uid, nowIso, today, notifyRoles, actionsFor, strip, nameOf, about, mayDecide, invoiceNumber } from "./store";
+import { computeRecord, evaluate } from "@/lib/expr";
+import { visibleField } from "@/erp/lib";
+import { childCounts, lookup } from "./lookup";
 
 const PW = "Demo@12345";
 const SEARCHABLE = ["leads", "accounts", "contacts", "projects", "proposals", "boqs", "tenders", "purchase_orders", "invoices", "vendors", "items", "tickets", "installed_assets", "employees", "documents", "liaisons", "drawings", "cable_drums", "workers"];
@@ -62,11 +65,12 @@ function inbox() {
   const u = me();
   const rows = coll("approvals").filter((a) => a.status === "pending").sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const names = Object.fromEntries(coll("users").map((x) => [x.id, x.name]));
+  const said = (a) => { const e = ent(a.doc_entity); const d = coll(a.doc_entity).find((x) => x.id === a.doc_id); return e && d ? { name: nameOf(e, d), about: about(e, d), code: d.code } : {}; };
   const out = rows.map((a) => {
-    const ok = (a.approver_roles || []).includes(u.role) && a.requested_by !== u.id;
-    return { ...a, can_decide: ok, why_not: ok ? null : a.requested_by === u.id ? "You can't approve your own request" : "Needs a different role", entity_label: ent(a.doc_entity)?.label, requested_by_name: names[a.requested_by] };
+    const ok = mayDecide(a);
+    return { ...a, ...said(a), can_decide: ok, why_not: ok ? null : a.requested_by === u.id ? "You can't approve your own request" : "Needs a different role", entity_label: ent(a.doc_entity)?.label, requested_by_name: names[a.requested_by] };
   });
-  return { to_decide: out.filter((a) => a.can_decide), my_requests: coll("approvals").filter((a) => a.requested_by === u.id).map((a) => ({ ...a, entity_label: ent(a.doc_entity)?.label })), count: out.filter((a) => a.can_decide).length };
+  return { to_decide: out.filter((a) => a.can_decide), my_requests: coll("approvals").filter((a) => a.requested_by === u.id).map((a) => ({ ...a, ...said(a), entity_label: ent(a.doc_entity)?.label })), count: out.filter((a) => a.can_decide).length };
 }
 function timeline(id) {
   const rec = recorded(`/crm/leads/${id}/timeline`);
@@ -97,17 +101,17 @@ function runAction(k, id, action, b) {
   const sf = e.status?.field;
   if (action === "submit") {
     const amount = e.approval?.amount ? Number(d[e.approval.amount] || d.total || 0) : 0;
-    const rule = (S.shared["/settings"]?.approval_rules || []).find((r) => r.doc === k && (r.up_to === null || r.up_to === undefined || amount <= r.up_to));
+    const rule = (S.shared["/settings"]?.approval_rules || []).find((r) => r.doc === k && (r.up_to === null || r.up_to === undefined || amount <= r.up_to) && (!r.when || evaluate(r.when, d)));
     if (!rule) {
       setFields(k, id, { [sf]: e.approval.approved, approved_at: nowIso(), approval_note: "Within limits, approved automatically" });
       audit("auto_approved", k, id, { code: d.code });
     } else {
-      const a = { id: uid(), doc_entity: k, doc_id: id, doc_code: d.code || titleOf(e, d), title: `${e.label}: ${titleOf(e, d)}`, amount, requested_by: u.id, approver_roles: rule.roles,
+      const a = { id: uid(), doc_entity: k, doc_id: id, doc_code: d.code || titleOf(e, d), title: `${e.label}: ${nameOf(e, d)}`, amount, requested_by: u.id, approver_roles: rule.roles,
         branch_id: d.branch_id, status: "pending", created_at: nowIso(), created_by: u.id, module: e.module };
       coll("approvals").unshift(a);
       setFields(k, id, { [sf]: e.approval.pending, approval_id: a.id, submitted_at: nowIso(), submitted_by: u.id });
       audit("submitted", k, id, { code: d.code, approvers: rule.roles, amount });
-      notifyRoles(rule.roles, `Approval needed: ${a.title}`, amount ? `Amount ₹${amount.toLocaleString("en-IN")}` : "", "/erp/approvals");
+      notifyRoles(rule.roles, `Please approve: ${a.title}`, [amount ? `₹${amount.toLocaleString("en-IN")}` : "", about(e, d)].filter(Boolean).join(", "), "/erp/approvals");
     }
   } else {
     const a = (e.actions || {})[action];
@@ -120,12 +124,52 @@ function runAction(k, id, action, b) {
       if (v === null || v === undefined || v === "") fail(422, `Fill in '${e.fields.find((f) => f.k === nk)?.l || nk}' first`);
       if (nk in b) patch[nk] = b[nk];
     }
+    for (const nk of a.ask || []) if (nk in b) patch[nk] = b[nk];
     if (a.reason) { if (!String(b.reason || "").trim()) fail(422, "Give a reason"); patch.status_reason = b.reason; }
-    if (k === "invoices" && action === "issue") patch.due_date = d.due_date || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+    if (k === "invoices" && action === "issue") Object.assign(patch, { due_date: d.due_date || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), ...(d.itype === "proforma" ? {} : { code: invoiceNumber(d) }) });
     setFields(k, id, patch);
-    audit(action, k, id, { code: d.code, reason: b.reason });
+    audit(`action:${action}`, k, id, { code: patch.code || d.code, reason: b.reason });
+    const opens = follow(k, { ...d, ...patch }, action);
+    if (opens) return { ...getRecord(k, id), _open: opens };
   }
   return { ...getRecord(k, id) };
+}
+
+// what one record changes in others, so the steps of a job lead on in the preview as they do on the server
+const rework = (k, id, patch) => { const i = coll(k).findIndex((x) => x.id === id); if (i >= 0) coll(k)[i] = computeRecord(ent(k), { ...coll(k)[i], ...patch, updated_at: nowIso() }); return coll(k)[i]; };
+const lift = (id, stage, from) => { const l = coll("leads").find((x) => x.id === id); if (l && from.includes(l.stage)) setFields("leads", id, { stage, ...(l.first_response_at ? {} : { first_response_at: nowIso() }) }); };
+const EARLY = ["new", "contacted", "survey_scheduled", "survey_done", "estimating"];
+function follow(k, d, action) {
+  if (k === "activities" && action === "create" && d.lead_id) lift(d.lead_id, "contacted", EARLY.slice(0, 1));
+  if (k === "surveys" && d.lead_id) lift(d.lead_id, action === "create" ? "survey_scheduled" : "survey_done", EARLY.slice(0, action === "create" ? 2 : 3));
+  if (k === "boqs" && action === "create" && d.lead_id) lift(d.lead_id, "estimating", EARLY.slice(0, 4));
+  if (k === "proposals" && d.lead_id) { if (action === "send") lift(d.lead_id, "quoted", EARLY); if (action === "accept") lift(d.lead_id, "won", [...EARLY, "quoted", "negotiation"]); }
+  if (k === "proposals" && action === "revise") { const n = createRecord("proposals", { ...d, status: undefined }); return { entity: "proposals", id: n.id }; }
+  if (k === "purchase_orders" && action === "create" && d.pr_id) setFields("purchase_requests", d.pr_id, { status: "ordered" });
+  if (k === "grns" && action === "post" && d.po_id) {
+    const po = coll("purchase_orders").find((x) => x.id === d.po_id);
+    const lines = (po?.lines || []).map((l) => ({ ...l, received_qty: (Number(l.received_qty) || 0) + (d.lines || []).filter((g) => g.item_id === l.item_id).reduce((a, g) => a + Number(g.accepted_qty || 0), 0) }));
+    if (po) setFields("purchase_orders", po.id, { lines, status: lines.every((l) => l.received_qty >= Number(l.qty)) ? "received" : "partly_received" });
+  }
+  if (k === "vendor_payments" && action === "pay") for (const [ref, kind] of [["vendor_bill_id", "vendor_bills"], ["sc_bill_id", "sc_bills"]]) {
+    const bill = d[ref] && coll(kind).find((x) => x.id === d[ref]);
+    if (bill) { const n = rework(kind, bill.id, { paid: (Number(bill.paid) || 0) + Number(d.amount || 0) }); setFields(kind, bill.id, { status: Number(n.balance) <= 0.5 ? "paid" : kind === "sc_bills" ? bill.status : "part_paid" }); }
+  }
+  if (k === "receipts" && action === "create") {
+    let left = Number(d.amount) + Number(d.tds || 0);
+    const chosen = (d.allocations || []).filter((a) => a.invoice_id);
+    const open = coll("invoices").filter((i) => i.account_id === d.account_id && ["issued", "part_paid"].includes(i.status)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    for (const [id, most] of chosen.length ? chosen.map((a) => [a.invoice_id, Number(a.amount) || left]) : open.map((i) => [i.id, left])) {
+      const inv = coll("invoices").find((x) => x.id === id);
+      const take = Math.min(left, most, Number(inv?.balance) || 0);
+      if (!inv || take <= 0) continue;
+      left -= take;
+      const n = rework("invoices", id, { paid: (Number(inv.paid) || 0) + take });
+      setFields("invoices", id, { status: Number(n.balance) <= 0.5 ? "paid" : "part_paid" });
+    }
+  }
+  if (k === "invoices" && action === "issue" && d.ra_bill_id) setFields("ra_bills", d.ra_bill_id, { status: "invoiced" });
+  return null;
 }
 function decide(aid, decision, reason) {
   const u = staff();
@@ -143,6 +187,7 @@ function decide(aid, decision, reason) {
     if (ib) { ib.to_decide = ib.to_decide.filter((x) => x.id !== aid); ib.count = ib.to_decide.length; }
     const db = sc.screens?.["/dashboard"];
     if (db?.approvals) db.approvals = db.approvals.filter((x) => x.id !== aid);
+    if (db?.todo?.some((x) => x.key === `approvals:${aid}`)) { db.todo = db.todo.filter((x) => x.key !== `approvals:${aid}`); db.todo_total -= 1; }
   }
   return a;
 }
@@ -181,6 +226,8 @@ async function route(method, path, params, b, cfg) {
   if (path === "/approvals/inbox") { staff(); return inbox(); }
   if ((x = m(/^\/approvals\/([^/]+)\/decide$/))) return decide(x[1], b.decision, b.reason);
   if (path === "/search") { staff(); return search(params.q); }
+  if ((x = m(/^\/lookup\/([a-z_]+)$/))) { staff(); return lookup(x[1], params, { portal: S.meta.portal_roles, names: S.meta.roles }); }
+  if (path === "/counts") { staff(); const all = screen("/counts") || {}; return Object.fromEntries(String(params.keys || "").split(",").filter((k) => all[k]).map((k) => [k, all[k]])); }
   if (path === "/users/lookup") { staff(); return coll("users").filter((u) => !S.meta.portal_roles.includes(u.role) && u.active !== false && (!params.q || u.name.toLowerCase().includes(String(params.q).toLowerCase()))).map((u) => ({ id: u.id, name: u.name, role: u.role, role_label: S.meta.roles[u.role], designation: u.designation, branch_ids: u.branch_ids })); }
   if (path === "/users" && method === "get") { staff(); const pr = S.meta.portal_roles; return coll("users").filter((u) => (params.portal === true || params.portal === "true" ? pr.includes(u.role) : !pr.includes(u.role))).map((u) => ({ ...u, role_label: S.meta.roles[u.role] })); }
   if (path === "/users" && method === "post") { staff(); const u = { id: uid(), ...b, email: String(b.email || "").toLowerCase(), active: true, created_at: nowIso(), mfa_enabled: false, role_label: S.meta.roles[b.role] }; coll("users").push(u); return { user: u, set_password_link: `${location.origin}/set-password?token=preview-${u.id.slice(0, 8)}` }; }
@@ -203,6 +250,7 @@ async function route(method, path, params, b, cfg) {
   // ---- generic records
   if ((x = m(/^\/e\/([a-z_]+)\/bulk$/))) { staff(); let done = 0; for (const id of b.ids || []) { if (b.op === "delete") setFields(x[1], id, { deleted: true }); else updateRecord(x[1], id, b.values || {}); done += 1; } return { done, errors: [] }; }
   if ((x = m(/^\/e\/([a-z_]+)\/([^/]+)\/action\/([a-z_]+)$/))) return { ...runAction(x[1], x[2], x[3], b), _actions: actionsFor(x[1], coll(x[1]).find((y) => y.id === x[2])) };
+  if ((x = m(/^\/e\/([a-z_]+)\/([^/]+)\/children$/))) { staff(); return childCounts(x[1], x[2]); }
   if ((x = m(/^\/e\/([a-z_]+)\/([^/]+)\/history$/))) { staff(); return coll("audit_logs").filter((a) => a.entity === x[1] && a.entity_id === x[2]).sort((p, q) => (q.seq || 0) - (p.seq || 0)); }
   if ((x = m(/^\/e\/([a-z_]+)$/))) {
     const k = x[1];
@@ -210,14 +258,14 @@ async function route(method, path, params, b, cfg) {
     need();
     if (!e) fail(403, "You do not have permission to view this");
     if (method === "get") { if (!isPortal() && !(e.perm || "").includes("r")) fail(403, "You do not have permission to view this"); return listRecords(k, params); }
-    if (method === "post") { staff(); if (!(e.perm || "").includes("w")) fail(403, "You do not have permission to add this"); const missing = ent(k).fields.filter((f) => f.req && !f.ro && !f.calc && (b[f.k] === undefined || b[f.k] === null || b[f.k] === "")); if (missing.length) fail(422, `Fill in: ${missing.map((f) => f.l).join(", ")}`); return createRecord(k, b); }
+    if (method === "post") { staff(); if (!(e.perm || "").includes("w")) fail(403, "You do not have permission to add this"); const missing = ent(k).fields.filter((f) => f.req && !f.ro && !f.calc && f.default === undefined && visibleField(f, b) && (b[f.k] === undefined || b[f.k] === null || b[f.k] === "")); if (missing.length) fail(422, `Please fill in: ${missing.map((f) => f.l).join(", ")}`); const d = createRecord(k, b); follow(k, d, "create"); return strip(k, coll(k).find((y) => y.id === d.id)); }
   }
   if ((x = m(/^\/e\/([a-z_]+)\/([^/]+)$/))) {
     const [, k, id] = x;
     need();
     if (!roleMeta().entities[k]) fail(403, "You do not have permission to view this");
     if (method === "get") { const d = getRecord(k, id); if (!d) fail(404, "Record not found"); return d; }
-    if (method === "patch") { staff(); const d = updateRecord(k, id, b); if (!d) fail(404, "Record not found"); return strip(k, d); }
+    if (method === "patch") { staff(); const d = updateRecord(k, id, b); if (!d) fail(404, "Record not found"); if (k === "surveys" && b.status === "done") follow(k, d, "done"); return strip(k, d); }
     if (method === "delete") { staff(); setFields(k, id, { deleted: true, deleted_reason: params.reason }); audit("delete", k, id, { reason: params.reason }); return { ok: true }; }
   }
 
@@ -227,12 +275,24 @@ async function route(method, path, params, b, cfg) {
   if ((x = m(/^\/crm\/leads\/([^/]+)\/convert$/))) {
     staff();
     const l = coll("leads").find((y) => y.id === x[1]);
-    let acc = b.account_id;
+    if (!l) fail(404, "Record not found");
+    if (l.project_id) fail(409, "This lead was already converted");
+    let acc = b.account_id || l.account_id;
     if (!acc) acc = createRecord("accounts", { name: b.account_name || l.company || l.name, phone: l.phone, email: l.email, town: l.town, sector: l.site_type, owner_id: l.owner_id, branch_id: l.branch_id }).id;
-    const c = createRecord("contacts", { name: l.name, account_id: acc, phone: l.phone, email: l.email, is_primary: true });
-    const p = createRecord("projects", { name: b.project_name || `${l.company || l.name} — ${l.service || "project"}`, account_id: acc, contact_id: c.id, lead_id: l.id, service: l.service, sector: l.site_type, supply: ["LT", "HT"].includes(l.supply) ? l.supply : null, capacity_kva: l.load_kva, town: l.town, contract_value: l.value, manager_id: b.manager_id, branch_id: l.branch_id, start_date: b.start_date });
-    setFields("leads", l.id, { stage: "won", probability: 100, account_id: acc, project_id: p.id });
-    return { account_id: acc, contact_id: c.id, project_id: p.id };
+    const c = coll("contacts").find((y) => y.account_id === acc && y.phone === l.phone && !y.deleted) || createRecord("contacts", { name: l.name, account_id: acc, phone: l.phone, email: l.email, is_primary: true });
+    let p = null;
+    if (b.create_project !== false) {
+      const offers = coll("proposals").filter((y) => y.lead_id === l.id && ["accepted", "sent"].includes(y.status) && !y.deleted);
+      const won = offers.find((y) => y.status === "accepted") || offers[0];
+      if (won?.status === "sent") setFields("proposals", won.id, { status: "accepted" });
+      const service = S.meta.registry.options.services?.find((o) => o.value === l.service)?.label || "project";
+      p = createRecord("projects", { name: b.project_name || `${l.company || l.name} — ${service}`, account_id: acc, contact_id: c.id, lead_id: l.id, proposal_id: won?.id, service: l.service, sector: l.site_type, supply: ["LT", "HT"].includes(l.supply) ? l.supply : null, capacity_kva: l.load_kva, town: l.town,
+        contract_value: won?.taxable || l.value, manager_id: b.manager_id, branch_id: l.branch_id, start_date: b.start_date, wo_no: b.wo_no, wo_date: b.wo_date || today() });
+      if (won?.boq_id) setFields("boqs", won.boq_id, { project_id: p.id });
+    }
+    for (const k of ["activities", "surveys", "boqs", "proposals"]) coll(k).filter((y) => y.lead_id === l.id).forEach((y) => setFields(k, y.id, { account_id: acc }));
+    setFields("leads", l.id, { stage: "won", probability: 100, account_id: acc, project_id: p?.id || null });
+    return { account_id: acc, contact_id: c.id, project_id: p?.id || null };
   }
   if ((x = m(/^\/crm\/leads\/([^/]+)\/timeline$/))) { staff(); return timeline(x[1]); }
   if ((x = m(/^\/crm\/leads\/([^/]+)\/whatsapp$/))) { const l = coll("leads").find((y) => y.id === x[1]); return { url: `https://wa.me/${String(l?.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${l?.name}, this is Sellandiamman Power Infra about your enquiry ${l?.code}.`)}` }; }
@@ -253,7 +313,7 @@ async function route(method, path, params, b, cfg) {
     return hr.today;
   }
   if (path === "/hr/my-leave") { const hr = screen("/hr/me"); const l = { id: uid(), ...b, days: Math.round((Date.parse(b.to_date) - Date.parse(b.from_date)) / 864e5) + 1, status: "pending_approval" }; hr?.leaves.unshift(l); return l; }
-  if (path === "/hr/payroll/generate") fail(409, "Payroll for this month is already prepared in the sample data");
+  if (path === "/hr/payroll/generate") fail(409, "Everyone is already in a payroll for that month in the sample data. Open it from the list.");
 
   // ---- CEO alerts, CMS, settings
   if ((x = m(/^\/ceo\/alerts\/([^/]+)$/))) { const a = (S.shared["/ceo"]?.alerts || []).find((y) => y.id === x[1]); if (a) a.status = b.status; return { ok: true }; }
@@ -335,14 +395,16 @@ async function route(method, path, params, b, cfg) {
   if (method === "get") {
     const own = screen(path);
     if (own !== undefined) return own;
-    if (path === "/dashboard" || path === "/hr/me" || path === "/service/my-jobs") return path === "/hr/me" ? { employee: null } : path === "/service/my-jobs" ? { tickets: [], visits: [], accounts: {} } : { kpis: [], lists: [], approvals: [] };
+    if (path === "/dashboard" || path === "/hr/me" || path === "/service/my-jobs") return path === "/hr/me" ? { employee: null } : path === "/service/my-jobs" ? { tickets: [], visits: [], accounts: {} } : { todo: [], todo_total: 0, kpis: [], projects: [], approvals: [] };
     const r = recorded(path);
     if (r !== undefined) return params.fmt && params.fmt !== "json" ? r : r;
     if (path.startsWith("/public/")) fail(404, "Not found");
     if (m(/^\/projects\/[^/]+\/(hub|gantt|materials)$/)) return projectFallback(path);
     if (m(/^\/rfqs\/[^/]+\/comparison$/)) return { rfq: {}, rows: [], totals: [], vendors: {} };
+    console.info("[preview] not recorded:", path); // eslint-disable-line no-console
     return {};
   }
+  console.info("[preview] accepted without a change:", method, path); // eslint-disable-line no-console
   return { ok: true };
 }
 

@@ -14,11 +14,12 @@ import json
 import os
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "demo" / "build"
-FIXED = os.environ.get("FIXED_TODAY", "2026-10-24")
+FIXED = os.environ.get("FIXED_TODAY") or date.today().isoformat()
 os.environ.update({"MONGO_URL": "mongomock://demo", "DB_NAME": "demo", "JWT_SECRET": "preview-" + "x" * 40, "DISABLE_AUTOMATIONS": "true",
                    "COOKIE_SECURE": "false", "ARGON2_TIME": "1", "ARGON2_MEMORY": "8192", "DISABLE_RATE_LIMIT": "true", "SEED_DEMO": "true",
                    "DEMO_OTP_ANY": "true", "FIXED_TODAY": FIXED, "VAULT_KEY": os.environ.get("VAULT_KEY", "00" * 32),
@@ -41,7 +42,7 @@ LOGINS = {  # role -> demo login (local part)
     "marketing": "marketing", "auditor": "auditor", "employee": "employee",
     "client": "client", "consultant": "consultant", "vendor": "vendor", "subcontractor": "subcontractor", "partner": "partner",
 }
-SKIP_COLLECTIONS = {"sessions", "calc_runs", "rate", "counters"}
+SKIP_COLLECTIONS = {"sessions", "calc_runs", "rate", "counters", "run_marks"}
 
 
 def clean(doc):
@@ -125,6 +126,8 @@ async def main():
                 v = await get(p)
                 if v is not None:
                     m["screens"][p] = v
+            if not portal:  # the small numbers on the tiles of every area
+                m["screens"]["/counts"] = await get("/counts", {"keys": ",".join(list(E)[:40])}) | await get("/counts", {"keys": ",".join(list(E)[40:80])}) | await get("/counts", {"keys": ",".join(list(E)[80:])})
             meta[role] = m
 
             if role == "director":
@@ -219,13 +222,16 @@ async def record_pdfs(pdf, store):
         return None
     picks = [("invoice", "invoices", {"status": "issued"}), ("proposal", "proposals", {}), ("test_report", "test_reports", {}),
              ("permit", "permits", {}), ("purchase_order", "purchase_orders", {}), ("ra_bill", "ra_bills", {}), ("boq", "boqs", {}),
-             ("work_order", "work_orders", {}), ("payslip", "payslips", {}), ("generic", "dprs", {})]
+             ("work_order", "work_orders", {}), ("generic", "dprs", {})]
     for name, coll, q in picks:
         r = first(coll, **q) or first(coll)
         if r:
             await pdf(name, f"/e/{coll}/{r['id']}/pdf")
+    run = first("payroll_runs", status="paid")
+    if run:
+        await pdf("payslip", f"/hr/payslip/{run['id']}?employee_id={run['lines'][0]['employee_id']}")
     await pdf("ceo-report", "/ceo/report.pdf")
-    await pdf("credit-report", "/finance/credit-report")
+    await pdf("credit-report", "/finance/credit-report?fmt=pdf")
     p = first("projects", status="handed_over") or first("projects")
     if p:
         await pdf("handover-pack", f"/projects/{p['id']}/handover-pack.pdf")
