@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Search, Plus, Trash2, FileDown, UserCheck, ChevronDown, Info, CheckCircle2, AlertTriangle, XCircle, RotateCcw } from "lucide-react";
 import { api, errMsg, openFile, cachedGet, IN_FRAME } from "@/lib/api";
 import { useMeta, cn } from "@/lib/utils";
-import { inr } from "@/lib/format";
+import { fmtDate, inr } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { Button, Input, Select, Switch, Field, Alert, Dialog, Tip } from "@/components/ui/kit";
 import { useSite } from "@/components/public/site";
@@ -279,6 +279,7 @@ export function fmtItem(it) {
   if (it.fmt === "inr" || it.unit === "₹") return inr(v);
   const d = it.fmt === "int" ? 0 : it.fmt === "1dp" ? 1 : it.fmt === "2dp" ? 2 : it.fmt === "3dp" ? 3 : undefined;
   const s = d === undefined ? calcNum(v) : new Intl.NumberFormat("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: d }).format(v);
+  if (it.unit?.startsWith("₹")) { const per = it.unit.slice(1).trim(); return per.startsWith("/") ? `₹${s}${per}` : `₹${s} ${per}`.trim(); } // ₹9.28/kWh
   return it.unit ? `${s} ${it.unit}` : s;
 }
 const cellText = (x) => (typeof x === "number" ? (Math.abs(x) < 1 && x !== 0 ? nSmall.format(x) : new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(x)) : x ?? "");
@@ -352,7 +353,7 @@ function Result({ res, onLead }) {
               {res.steps.map((s, n) => (
                 <li key={n} className="grid gap-1 px-4 py-2.5 text-sm sm:grid-cols-[1fr_auto] sm:gap-4">
                   <div><p className="font-medium">{s.label}</p><p className="font-mono text-[13.5px] text-muted">{s.formula}</p></div>
-                  {s.value !== "" && s.value !== null && s.value !== undefined && <p className="font-semibold tabular sm:text-end">{typeof s.value === "number" ? new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(s.value) : s.value}{s.unit ? ` ${s.unit}` : ""}</p>}
+                  {s.value !== "" && s.value !== null && s.value !== undefined && <p className="font-semibold tabular sm:text-end">{typeof s.value === "number" ? fmtItem(s) : `${s.value} ${s.unit || ""}`.trim()}</p>}
                 </li>
               ))}
             </ol>
@@ -361,7 +362,7 @@ function Result({ res, onLead }) {
       )}
       {res.notes?.length > 0 && <ul className="mt-6 space-y-1.5 text-sm text-muted">{res.notes.map((n, i) => <li key={i} dir="auto" className="flex gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0" />{n}</li>)}</ul>}
       <p className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-        {t("Basis: {basis}.", { basis: <bdi key="b">{res.basis}</bdi> })} {res.rates_as_of && t("Rates as of {date}.", { date: <bdi key="d">{res.rates_as_of}</bdi> })} {t("This is an estimate for planning; the final design must be done and signed by a licensed electrical engineer.")}
+        {t("Basis: {basis}.", { basis: <bdi key="b">{res.basis}</bdi> })} {res.rates_as_of && t("Rates as of {date}.", { date: <bdi key="d">{fmtDate(res.rates_as_of)}</bdi> })} {t("This is an estimate for planning; the final design must be done and signed by a licensed electrical engineer.")}
       </p>
     </div>
   );

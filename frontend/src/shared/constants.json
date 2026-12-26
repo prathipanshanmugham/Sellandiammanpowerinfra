@@ -8,10 +8,10 @@
     "HT_I": {"label": "HT I — Industries, factories, IT services", "kind": "HT", "energy": 7.50, "demand": 608, "meter_rent": 4090, "tod": true},
     "HT_IIB": {"label": "HT IIB — Private educational institutions", "kind": "HT", "energy": 8.25, "demand": 608, "meter_rent": 4090, "tod": true},
     "HT_III": {"label": "HT III — Commercial (hotels, malls, offices)", "kind": "HT", "energy": 9.40, "demand": 608, "meter_rent": 4090, "tod": true},
-    "LT_IIIB": {"label": "LT IIIB — Industries & IT services", "kind": "LT", "energy": 8.25, "fixed_slabs": [[50, 84], [112, 165], [99999, 608]], "tod": true},
+    "LT_IIIB": {"label": "LT IIIB — Industries & IT services", "kind": "LT", "energy": 8.25, "fixed_slabs": [[50, 84], [112, 165], [99999, 608]], "tod": true, "peak_pct": 15, "no_meter_peak_pct": 0},
     "LT_V": {"label": "LT V — Commercial", "kind": "LT", "energy_low": 6.65, "low_units": 50, "energy": 10.45, "fixed_slabs": [[50, 110], [112, 332], [99999, 608]], "tod": true}
   },
-  "tod": {"_note": "HT, LT IIIB and LT V (T.O. 6/2025 cl. 3.1, 3.2.1(c)). Until a ToD meter is fitted, LT may be billed the 25% on 20% of units (cl. 3.2.1(d)).", "peak_surcharge_pct": 25, "night_rebate_pct": 5, "peak_hours": "6–10 am and 6–10 pm", "night_hours": "10 pm – 5 am", "lt_no_meter_peak_share_pct": 20},
+  "tod": {"_note": "HT, LT IIIB and LT V (T.O. 6/2025 cl. 3.1, 3.2.1(c)). Until a ToD meter is fitted, LT may be billed the 25% on 20% of units (cl. 3.2.1(d)). LT IIIB industries pay 15% at peak hours, and nothing until a ToD or smart meter is fitted; the State Government pays the rest (G.O. (Ms) No. 79, MSME, 8 Nov 2022; TNERC Order No. 3 of 2025 on tariff subsidy): peak_pct and no_meter_peak_pct in LT_IIIB.", "peak_surcharge_pct": 25, "night_rebate_pct": 5, "peak_hours": "6–10 am and 6–10 pm", "night_hours": "10 pm – 5 am", "lt_no_meter_peak_share_pct": 20},
   "electricity_tax_pct": 5,
   "billing_demand_floor_pct": 90,
   "excess_demand_multiplier": 2,
@@ -22,6 +22,8 @@
   "lt_pf_penalty": [{"from": 0.75, "to": 0.85, "pct_per_0_01": 1.0}, {"from": 0.0, "to": 0.75, "pct_per_0_01": 1.5}],
   "substation_cost_per_kva": [[250, 6000], [500, 4800], [1000, 4000], [2000, 3500], [99999, 3200]],
   "transformer_ratings": [25, 63, 100, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500],
+  "_loss_load_note": "Load loss over a varying day = full-load loss x (k x LF + (1 - k) x LF^2), LF = average load as a share of the peak. k = 0.2 is usual for distribution transformers.",
+  "loss_load_k": 0.2,
   "transformer_losses": {
     "_note": "Typical oil-type 11 kV values (no-load W, full-load copper loss W). Replace with the maker's guaranteed losses.",
     "25": [48, 647], "63": [140, 1000], "100": [190, 1400], "160": [260, 2000], "200": [300, 2400], "250": [350, 2800], "315": [420, 3300],

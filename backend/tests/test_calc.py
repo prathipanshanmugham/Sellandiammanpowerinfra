@@ -46,9 +46,9 @@ def test_review_fixes_6_nov_2026():
     # LT PF penalty from 0.85 (cl. 3.2.1(b))
     for pf, pct in ((0.85, 0), (0.80, 5), (0.75, 10), (0.70, 22.5)):
         assert E.lt_pf_penalty_pct(pf, E.merged_constants()) == pytest.approx(pct), pf
-    # LT IIIB, 60,000 kWh, 30% peak, 10% night: ToD = 60000 × 8.25 × (0.30 × 0.25 − 0.10 × 0.05) = 34,650
-    lt = E.run("bill-estimator", {"tariff": "LT_IIIB"})
-    assert dict((r[0], r[2]) for r in lt["table"]["rows"])["Time-of-day"] == pytest.approx(34650)
+    # LT V, 60,000 kWh, 30% peak, 10% night: ToD = 60000 × 10.45 × (0.30 × 0.25 − 0.10 × 0.05) = 43,890
+    lt = E.run("bill-estimator", {"tariff": "LT_V"})
+    assert dict((r[0], r[2]) for r in lt["table"]["rows"])["Time-of-day"] == pytest.approx(43890)
     # LT fixed charges per kW or part: 142.5 kW bills as 143 kW × ₹608
     lt2 = E.run("bill-estimator", {"tariff": "LT_IIIB", "load_kw": 142.5})
     assert dict((r[0], r[2]) for r in lt2["table"]["rows"])["Fixed charges"] == pytest.approx(143 * 608)
@@ -64,6 +64,36 @@ def test_review_fixes_6_nov_2026():
     pf = E.run("pf-correction", {"kw": 300, "pf_now": 0.7, "pf_target": 0.95})
     steps = next(x["value"] for x in pf["items"] if x["label"].startswith("Steps"))
     assert sum(float(x) for x in steps.split("=")[0].split("+")) == pytest.approx(225)
+
+
+def test_review_fixes_26_dec_2026():
+    """Independent hand calculations behind the 26 Dec 2026 review."""
+    def rows(r):
+        return dict((x[0], x[2]) for x in r["table"]["rows"])
+
+    def val(r, label):
+        return next(x["value"] for x in r["items"] if x["label"] == label)
+    # LT IIIB industries pay 15% at peak hours (the Government pays the other 10%): 60000 × 8.25 × (0.30 × 0.15 − 0.10 × 0.05) = 19,800
+    assert rows(E.run("bill-estimator", {"tariff": "LT_IIIB"}))["Time-of-day"] == pytest.approx(19800)
+    # ... and nothing until a ToD meter is fitted, while LT V shops pay 25% on 20% of units: 60000 × 10.45 × 0.05 = 31,350
+    assert rows(E.run("bill-estimator", {"tariff": "LT_IIIB", "tod_meter": False}))["Time-of-day"] == 0
+    assert rows(E.run("bill-estimator", {"tariff": "LT_V", "tod_meter": False}))["Time-of-day"] == pytest.approx(31350)
+    # Loss factor at 60% average load: 0.2 × 0.6 + 0.8 × 0.36 = 0.408. Offer A: (1100 + 8000 × 0.408) × 8.76 = 38,228.6 kWh a year
+    assert E.loss_load(0.6, E.merged_constants()) == pytest.approx(0.408)
+    assert E.loss_load(1, E.merged_constants()) == 1 and E.loss_load(1.1, E.merged_constants()) == pytest.approx(1.21)
+    a = next(r for r in E.run("transformer-losses", {})["table"]["rows"] if r[0] == "Offer A")
+    assert a[2] == pytest.approx(38229, abs=1) and a[4] == pytest.approx(1150000 + 38228.6 * 7.5 * 15, abs=5)
+    # Solar, net feed-in: 91 kWp × 4.3 × 365 = 142,824.5 kWh; 85% used at ₹8.25, 15% sent out at ₹3.10, ₹0.80 network charge on all
+    s = E.run("solar-rooftop", {})
+    gen = 91 * 4.3 * 365
+    assert val(s, "Yearly saving") == pytest.approx(gen * (0.85 * 8.25 + 0.15 * 3.1 - 0.8), abs=1)
+    # a home on net metering pays 20% of ₹1.59, and gross metering has no network charge
+    assert val(E.run("solar-rooftop", {"metering": "net"}), "Yearly saving") == pytest.approx(gen * (8.25 - 0.32), abs=1)
+    assert val(E.run("solar-rooftop", {"metering": "gross"}), "Yearly saving") == pytest.approx(gen * 3.1, abs=1)
+    # VFD on a pump where 60% of the head is height: 37 × 0.7 × (0.6 + 0.4 × 0.49) ÷ 0.97 ÷ 0.92 = 23.10 kW, a fan 14.22 kW
+    for head, kw in ((60, 23.10), (0, 14.22)):
+        r = E.run("energy-savings", {"measure": "vfd", "static_head": head})
+        assert next(x["value"] for x in r["steps"] if x["label"].startswith("With VFD")) == pytest.approx(kw, abs=0.01)
 
 
 def test_lt_limit_in_tamil_nadu():
