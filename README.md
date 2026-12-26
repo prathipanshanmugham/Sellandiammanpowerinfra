@@ -42,7 +42,7 @@ Sample logins: `director@demo.sellandiammanpowerinfra.test` (and `sales`, `pm`, 
 ## Checks
 
 ```bash
-cd backend && python -m pytest tests -q            # 376 tests: calculators, money and tax rules, approvals, stock, payroll, sign-in, scope, intake, papers, audit chain
+cd backend && python -m pytest tests -q            # 377 tests: calculators, money and tax rules, approvals, stock, payroll, sign-in, scope, intake, papers, audit chain
 cd frontend && npm run test:calc                    # TypeScript calculators match Python (245/245)
 cd frontend && npm run build
 ./scripts/build_preview.sh                          # the hosted preview in demo/build/site

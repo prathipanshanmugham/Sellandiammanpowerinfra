@@ -164,6 +164,19 @@ def test_agents_never_decide_approvals_or_reach_private_areas(client, boss, db, 
     assert not err and "dashboard" in ov
 
 
+def test_overview_keeps_its_numbers_in_place(client, boss):
+    """The group's HQ app reads these by key and by place: a new home screen must not move them."""
+    places = {"director": ["new_leads", "open_projects", "approvals", "open_tickets", "overdue"], "accounts": ["overdue", "cash", "pending", "bills"],
+              "sales": ["my_new", "follow", "quoted", "won_m"], "pm": ["projects", "dpr", "snags", "permits"], "service": ["open", "breach", "visits"]}
+    for who, keys in places.items():
+        a = make_agent(boss, who, "read")
+        err, ov = call(client, a["key"], "overview")
+        got = ov["dashboard"]["kpis"]
+        assert not err and [x["key"] for x in got][:len(keys)] == keys, who
+        assert all("value" in x and x["label"] for x in got) and len({x["key"] for x in got}) == len(got)
+    assert boss.get("/dashboard").json()["kpis"][0]["key"] != "new_leads"  # the home screen has its own few
+
+
 def test_pause_rotate_revoke_and_log(client, boss):
     a = make_agent(boss, "sales", "read")
     aid, key = a["agent"]["id"], a["key"]
