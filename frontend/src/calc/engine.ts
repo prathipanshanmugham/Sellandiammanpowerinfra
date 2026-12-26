@@ -275,7 +275,7 @@ function tariffHt(t: Any, units: number, md: number, cd: number, peak: number, n
   const meter = t.meter_rent || 0;
   return { energy, tod, demand, billed_kva: billed, excess_kva: excess, pf_penalty: pfPen, pf_penalty_pct: penPct, tax, meter_rent: meter, total: energy + tod + demand + pfPen + tax + meter };
 }
-// The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a ToD meter is fitted.
+// The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a smart meter is fitted.
 function ltPeakPct(t: Any, C: Any, meter = true) {
   const full = C.tod.peak_surcharge_pct;
   return meter ? t.peak_pct ?? full : t.no_meter_peak_pct ?? full;
@@ -507,13 +507,13 @@ function tBillEstimator(i: Any, C: Any) {
     const noMeter = C.tod.lt_no_meter_peak_share_pct ?? 20;
     const full = C.tod.peak_surcharge_pct; const peakM = ltPeakPct(t, C); const peak0 = ltPeakPct(t, C, false);
     rows = [["Energy", `${ind(i.units)} kWh`, R(b.energy, 0)],
-      ["Time-of-day", meter ? `peak +${g(peakM)}% on ${g(i.peak_share)}%, night −${C.tod.night_rebate_pct}% on ${g(i.night_share)}%` : peak0 ? `no ToD meter: +${g(peak0)}% on ${noMeter}% of units` : "no ToD meter: no peak charge", R(b.tod, 0)],
+      ["Time-of-day", meter ? `peak +${g(peakM)}% on ${g(i.peak_share)}%, night −${C.tod.night_rebate_pct}% on ${g(i.night_share)}%` : peak0 ? `no ToD meter: +${g(peak0)}% on ${noMeter}% of units` : "no smart meter: no peak charge", R(b.tod, 0)],
       ["Fixed charges", `${g(b.billed_kw)} kW × ₹${b.fixed_rate}`, R(b.fixed, 0)],
       ["PF penalty", b.pf_penalty_pct ? `PF ${g(i.pf)}: ${g(b.pf_penalty_pct)}% of energy charges (three-phase services)` : `PF ${g(i.pf)}: none (starts below ${g(ltThr)})`, R(b.pf_penalty, 0)],
       ["Electricity tax", `${C.electricity_tax_pct}% of energy + ToD`, R(b.tax, 0)], ["Total", "", R(b.total, 0)]];
     notes = []; status = "ok";
-    if (peakM !== full || peak0 !== full) notes.push(`Industries on LT IIIB pay ${g(peakM)}% at peak hours, not ${g(full)}%${peak0 ? "" : ", and nothing until a ToD meter is fitted"}: the State Government pays the rest.`);
-    else if (meter) notes.push(`Without a ToD meter TNPDCL may bill the ${g(full)}% peak charge on ${noMeter}% of units instead — switch off "ToD meter fitted" to see that.`);
+    if (peakM !== full || peak0 !== full) notes.push(`Industries on LT IIIB pay ${g(peakM)}% at peak hours, not ${g(full)}%${peak0 ? "" : ", and nothing until a smart meter is fitted"}: the State Government pays the rest.`);
+    else if (meter) notes.push(`Without a ToD meter TNPDCL may bill the ${g(full)}% peak charge on ${noMeter}% of units instead — switch off "Smart (ToD) meter fitted" to see that.`);
     if (b.pf_penalty_pct) { notes.push(`Improve power factor to ${g(ltThr)} or above to avoid the penalty — see the Power factor correction tool.`); status = "warn"; }
     if (i.load_kw > C.lt_max_kw) { notes.push(`LT supply is limited to ${C.lt_max_kw} kW; above this an HT connection is needed.`); status = "warn"; }
     unitRate = i.units ? b.total / i.units : 0;

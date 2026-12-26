@@ -1712,7 +1712,7 @@
 },
 "steps": [],
 "notes": [
-"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a smart meter is fitted: the State Government pays the rest.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
@@ -1804,7 +1804,7 @@
 },
 "steps": [],
 "notes": [
-"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
+"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"Smart (ToD) meter fitted\" to see that.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
@@ -5636,7 +5636,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5788,7 +5788,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -5941,7 +5941,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -6097,7 +6097,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -6252,7 +6252,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -6409,7 +6409,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -6563,7 +6563,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -15444,7 +15444,7 @@
 ],
 "status": "ok",
 "table": null,
-"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering, network charges)",
+"basis": "Typical Tamil Nadu yields; TNERC rooftop solar order of 22 Oct 2021 (net metering, net feed-in, gross metering); network charges of T.O. 6/2025",
 "slug": "solar-rooftop",
 "title": "Solar rooftop sizing & savings",
 "inputs": {
@@ -19830,7 +19830,7 @@
 },
 "steps": [],
 "notes": [
-"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a smart meter is fitted: the State Government pays the rest.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",
@@ -19922,7 +19922,7 @@
 },
 "steps": [],
 "notes": [
-"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"ToD meter fitted\" to see that.",
+"Without a ToD meter TNPDCL may bill the 25% peak charge on 20% of units instead — switch off \"Smart (ToD) meter fitted\" to see that.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
@@ -20015,7 +20015,7 @@
 },
 "steps": [],
 "notes": [
-"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a smart meter is fitted: the State Government pays the rest.",
 "Improve power factor to 0.85 or above to avoid the penalty — see the Power factor correction tool.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
@@ -22496,7 +22496,7 @@
 ],
 [
 "Time-of-day",
-"no ToD meter: no peak charge",
+"no smart meter: no peak charge",
 0.0
 ],
 [
@@ -22523,7 +22523,7 @@
 },
 "steps": [],
 "notes": [
-"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a ToD meter is fitted: the State Government pays the rest.",
+"Industries on LT IIIB pay 15% at peak hours, not 25%, and nothing until a smart meter is fitted: the State Government pays the rest.",
 "Rates: TNERC tariff for 2026-27 (Suo motu Order No. 7 of 2026, same rates as Order No. 6 of 2025). Fuel and other surcharges, if any, are not included."
 ],
 "basis": "TNERC tariff order — energy, demand / fixed charges, ToD, PF penalty, electricity tax",

@@ -31,7 +31,7 @@
 - Excel files have real numbers and dates, so they add up, sort and filter. Text typed on the website can't become a formula in a sheet.
 
 **Calculators:**
-- LT IIIB industries: 15% at peak hours, not 25%, and nothing until a ToD meter is fitted (the State Government pays the rest).
+- LT IIIB industries: 15% at peak hours, not 25%, and nothing until TNPDCL fits a smart meter (the State Government pays the rest).
 - Rooftop solar: net feed-in for industry, shops and offices, with the share used in the building, the rate for units sent out, and the network charge. Net metering is for homes.
 - Transformer losses count a load that goes up and down through the day. A VFD on a pump counts the height it lifts. Payback under a year is given in months.
 

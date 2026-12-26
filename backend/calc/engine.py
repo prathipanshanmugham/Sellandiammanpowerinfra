@@ -335,7 +335,7 @@ def tariff_ht_bill(t, units, md, cd, peak_share, night_share, pf, C):
 
 
 def lt_peak_pct(t, C, meter=True):
-    """The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a ToD meter is fitted."""
+    """The peak-hour charge the consumer pays. For LT IIIB the State Government pays a part of it, and all of it until a smart meter is fitted."""
     full = C["tod"]["peak_surcharge_pct"]
     return t.get("peak_pct", full) if meter else t.get("no_meter_peak_pct", full)
 
@@ -625,16 +625,16 @@ def t_bill_estimator(i, C):
         full, peak_m, peak_0 = C["tod"]["peak_surcharge_pct"], lt_peak_pct(t, C), lt_peak_pct(t, C, False)
         rows = [["Energy", f"{ind(i['units'])} kWh", R(b["energy"], 0)],
                 ["Time-of-day", (f"peak +{g(peak_m)}% on {i['peak_share']:g}%, night −{C['tod']['night_rebate_pct']}% on {i['night_share']:g}%" if meter
-                                 else f"no ToD meter: +{g(peak_0)}% on {no_meter}% of units" if peak_0 else "no ToD meter: no peak charge"), R(b["tod"], 0)],
+                                 else f"no ToD meter: +{g(peak_0)}% on {no_meter}% of units" if peak_0 else "no smart meter: no peak charge"), R(b["tod"], 0)],
                 ["Fixed charges", f"{b['billed_kw']:g} kW × ₹{b['fixed_rate']}", R(b["fixed"], 0)],
                 ["PF penalty", f"PF {g(i['pf'])}: {b['pf_penalty_pct']:g}% of energy charges (three-phase services)" if b["pf_penalty_pct"] else f"PF {g(i['pf'])}: none (starts below {g(lt_thr)})", R(b["pf_penalty"], 0)],
                 ["Electricity tax", f"{C['electricity_tax_pct']}% of energy + ToD", R(b["tax"], 0)],
                 ["Total", "", R(b["total"], 0)]]
         notes, status = [], "ok"
         if peak_m != full or peak_0 != full:
-            notes.append(f"Industries on LT IIIB pay {g(peak_m)}% at peak hours, not {g(full)}%" + (", and nothing until a ToD meter is fitted" if not peak_0 else "") + ": the State Government pays the rest.")
+            notes.append(f"Industries on LT IIIB pay {g(peak_m)}% at peak hours, not {g(full)}%" + (", and nothing until a smart meter is fitted" if not peak_0 else "") + ": the State Government pays the rest.")
         elif meter:
-            notes.append(f"Without a ToD meter TNPDCL may bill the {g(full)}% peak charge on {no_meter}% of units instead — switch off \"ToD meter fitted\" to see that.")
+            notes.append(f"Without a ToD meter TNPDCL may bill the {g(full)}% peak charge on {no_meter}% of units instead — switch off \"Smart (ToD) meter fitted\" to see that.")
         if b["pf_penalty_pct"]:
             notes.append(f"Improve power factor to {g(lt_thr)} or above to avoid the penalty — see the Power factor correction tool.")
             status = "warn"
